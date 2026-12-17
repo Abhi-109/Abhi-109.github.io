@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#EAE8E2" />
+    <script>
+      ;(function () {
+        try {
+          var stored = localStorage.getItem('as-room-theme')
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var dark = stored === 'dark' || (!stored && prefersDark)
+          if (dark) document.documentElement.dataset.theme = 'dark'
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', dark ? '#101313' : '#EAE8E2')
+        } catch (error) {
+          /* Storage or matchMedia unavailable: keep the daylight default. */
+        }
+      })()
+    </script>
+    <meta
+      name="description"
+      content="Portfolio of Abhishek S — MCA student in Bangalore specialising in AI and Data Science, building data analyst and data science projects with Python, SQL and machine learning."
+    />
+    <meta property="og:title" content="Abhishek S — Data Analyst & Aspiring Data Scientist" />
+    <meta
+      property="og:description"
+      content="MCA student in Bangalore specialising in AI and Data Science. Projects that turn data and algorithms into things people can use."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Abhishek S — Data Analyst & Aspiring Data Scientist</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
