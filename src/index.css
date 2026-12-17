@@ -2105,12 +2105,13 @@ button {
 
   .expertise__hint {
     bottom: 4.4rem;
+    width: max-content;
     max-width: calc(100% - 2rem);
     padding: 0.42rem 0.8rem;
     font-size: 0.55rem;
     line-height: 1.4;
     letter-spacing: 0.13em;
-    white-space: normal;
+    white-space: nowrap;
   }
 
   .expertise__pager {
@@ -2191,6 +2192,7 @@ button {
     display: block;
     margin-top: 1rem;
     padding: 0 var(--gutter);
+    scroll-margin-top: calc(var(--nav-h) + 1rem);
     pointer-events: auto;
   }
 

@@ -17,6 +17,11 @@ import type { ExpertiseDoor } from '../config'
 
 const DoorScene = lazy(() => import('./doors/DoorScene'))
 
+/** Downloads/parses the 3D chunk ahead of scrolling so doors open without waiting. */
+function preloadDoorScene() {
+  void import('./doors/DoorScene').catch(() => undefined)
+}
+
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 const SWIPE_THRESHOLD = 38
 
@@ -113,6 +118,7 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
   const reduceMotion = useReducedMotion()
   const compact = useMediaQuery('(max-width: 980px)')
   const stageRef = useRef<HTMLDivElement>(null)
+  const panelSlotRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const suppressClickRef = useRef(false)
   const pressRef = useRef<{ pointerId: number; x: number; y: number; swiped: boolean } | null>(null)
@@ -129,6 +135,12 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
 
   useEffect(() => {
     setWebglSupported(supportsWebGL())
+  }, [])
+
+  // Preload the 3D scene shortly after first paint; the lazy import reuses this.
+  useEffect(() => {
+    const timer = window.setTimeout(preloadDoorScene, 800)
+    return () => window.clearTimeout(timer)
   }, [])
 
   const selectedIndex = useMemo(
@@ -169,6 +181,22 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
     }, 120)
     return () => window.clearTimeout(focusTimer)
   }, [selectedId])
+
+  // On compact screens the panel stacks below the stage, so bring it into view
+  // when a door is opened from the text index further down the page.
+  useEffect(() => {
+    if (!compact || !selectedId) return
+    const scrollTimer = window.setTimeout(
+      () => {
+        panelSlotRef.current?.scrollIntoView({
+          behavior: reduceMotion ? 'auto' : 'smooth',
+          block: 'nearest',
+        })
+      },
+      reduceMotion ? 180 : 460,
+    )
+    return () => window.clearTimeout(scrollTimer)
+  }, [compact, reduceMotion, selectedId])
 
   useEffect(() => {
     if (compact || selectedId || hoveredIndex === null) return
@@ -398,6 +426,7 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
           {selectedDoor ? (
             <motion.div
               key={selectedDoor.id}
+              ref={panelSlotRef}
               className={`door-panel-slot door-panel-slot--${selectedDoor.side}`}
               initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
