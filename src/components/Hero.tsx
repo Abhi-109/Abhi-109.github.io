@@ -36,7 +36,6 @@ export function Hero() {
     offset: ['start start', 'end start'],
   })
   const copyY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 46])
-  const portraitY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : -26])
 
   const hasResume = hero.resume.url.length > 0
 
@@ -91,16 +90,9 @@ export function Hero() {
           </motion.div>
         </motion.div>
 
-        <motion.div className="hero-portrait" style={{ y: portraitY }}>
-          <motion.div
-            className="hero-portrait__inner"
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 1, delay: 0.18, ease: EASE_OUT }}
-          >
-            <Portrait />
-          </motion.div>
-        </motion.div>
+        <div className="hero-portrait">
+          <Portrait />
+        </div>
       </div>
 
       <div className="container hero-foot">

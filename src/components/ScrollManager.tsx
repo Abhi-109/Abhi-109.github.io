@@ -36,7 +36,15 @@ export function ScrollManager() {
         const immediate = changedPage || reduceMotion
 
         if (lenis) {
-          lenis.scrollTo(target, { offset, immediate, force: true, duration: 1.05 })
+          // Lenis also subtracts the target's scroll-margin-top, which sections already set
+          // to the header height. Add it back so the header is never counted twice.
+          const scrollMargin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0
+          lenis.scrollTo(target, {
+            offset: offset + scrollMargin,
+            immediate,
+            force: true,
+            duration: 1.05,
+          })
         } else {
           const top = target.getBoundingClientRect().top + window.scrollY + offset
           window.scrollTo(0, Math.max(0, top))

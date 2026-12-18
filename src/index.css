@@ -65,6 +65,8 @@
   --note-bg: #eae8e2;
   --ground: rgba(24, 25, 21, 0.3);
   --portrait-rim-opacity: 0;
+  --portrait-backglow: transparent;
+  --portrait-floor: rgba(24, 25, 21, 0.3);
   --hero-spot: rgba(255, 250, 238, 0);
 
   /* Expertise gallery */
@@ -135,6 +137,8 @@
   --note-bg: #101313;
   --ground: rgba(0, 0, 0, 0.55);
   --portrait-rim-opacity: 1;
+  --portrait-backglow: rgba(214, 158, 100, 0.3);
+  --portrait-floor: rgba(0, 0, 0, 0.46);
   --hero-spot: rgba(224, 199, 158, 0.11);
 
   --expertise-bg: #0c1110;
@@ -595,16 +599,18 @@ button {
 
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.28fr) minmax(0, 0.82fr);
+  grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
   align-items: center;
-  gap: clamp(2rem, 5vw, 5.5rem);
+  gap: clamp(1.5rem, 3.5vw, 4rem);
   flex: 1;
-  padding-block: clamp(1.9rem, 4.2vh, 3.5rem) clamp(2rem, 4vh, 3.75rem);
+  padding-block: clamp(1.5rem, 3.4vh, 2.75rem) 0;
 }
 
 .hero-copy {
+  align-self: center;
   width: 100%;
   max-width: 47rem;
+  padding-bottom: clamp(1.5rem, 4vh, 3rem);
 }
 
 .hero-status {
@@ -953,30 +959,138 @@ button {
 .hero-portrait {
   display: flex;
   justify-content: flex-end;
-  align-items: center;
+  align-items: flex-end;
+  align-self: end;
   min-width: 0;
-}
-
-.hero-portrait__inner {
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
+  /* With the page gutter, this puts the figure's right edge 8–10% from the right at 1024–1600px. */
+  margin-right: clamp(2rem, 4.2vw, 4rem);
 }
 
 .portrait {
   position: relative;
   isolation: isolate;
-  width: min(100%, 29.5rem);
-  aspect-ratio: 4 / 5;
-  max-height: min(66vh, 38rem);
-  margin: 0 0 0 auto;
+  margin: 0;
   user-select: none;
 }
 
+/* Real cutout portrait: grayscale base, colour layer revealed by a cursor mask. */
+.portrait--image {
+  --reveal-x: 50%;
+  --reveal-y: 42%;
+  --reveal-radius: 140px;
+  --reveal-scale: 0.62;
+  --reveal-opacity: 0;
+  flex: none;
+  height: clamp(25rem, calc(86svh - var(--nav-h) * 0.86), 58rem);
+  aspect-ratio: 613 / 1030;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Soft warm glow behind the shoulders: dark room only (transparent token in light). */
+.portrait--image::before {
+  content: '';
+  position: absolute;
+  top: 31%;
+  left: 50%;
+  z-index: -2;
+  width: 150%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--portrait-backglow) 0%, transparent 66%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: opacity 0.65s ease;
+}
+
+/* Floor shadow where the waist meets the floor line. */
+.portrait--image::after {
+  content: '';
+  position: absolute;
+  bottom: -0.2rem;
+  left: 50%;
+  z-index: -1;
+  width: 78%;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--portrait-floor);
+  filter: blur(15px);
+  transform: translateX(-50%);
+  pointer-events: none;
+  transition: background-color 0.65s ease;
+}
+
+.portrait__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}
+
+.portrait__img--mono {
+  filter: grayscale(1) contrast(1.05) brightness(1.03);
+}
+
+.portrait__img--colour {
+  -webkit-mask-image: radial-gradient(
+    circle calc(var(--reveal-radius) * var(--reveal-scale)) at var(--reveal-x) var(--reveal-y),
+    #000 0%,
+    #000 46%,
+    rgba(0, 0, 0, 0.62) 72%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    circle calc(var(--reveal-radius) * var(--reveal-scale)) at var(--reveal-x) var(--reveal-y),
+    #000 0%,
+    #000 46%,
+    rgba(0, 0, 0, 0.62) 72%,
+    transparent 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  opacity: var(--reveal-opacity);
+  transform: translateZ(0);
+  will-change: opacity;
+}
+
+/* Thin warm rim light on the cutout edge so the dark shirt separates from the charcoal room. */
+:root[data-theme='dark'] .portrait__img {
+  filter: drop-shadow(1px 0 1px rgba(240, 196, 140, 0.34))
+    drop-shadow(-2px 1px 2px rgba(212, 155, 97, 0.26)) drop-shadow(0 -1px 1px rgba(240, 196, 140, 0.14));
+}
+
+:root[data-theme='dark'] .portrait__img--mono {
+  filter: grayscale(1) contrast(1.05) brightness(1.02) drop-shadow(1px 0 1px rgba(240, 196, 140, 0.34))
+    drop-shadow(-2px 1px 2px rgba(212, 155, 97, 0.26)) drop-shadow(0 -1px 1px rgba(240, 196, 140, 0.14));
+}
+
+/* Reduced motion: the portrait shows in full colour, with no cursor effect. */
+@media (prefers-reduced-motion: reduce) {
+  .portrait__img--colour {
+    opacity: 1;
+    -webkit-mask-image: none;
+    mask-image: none;
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Monogram placeholder, used only when no portrait file is set. */
 .portrait--placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: min(100%, 29.5rem);
+  aspect-ratio: 4 / 5;
+  max-height: min(66vh, 38rem);
+  margin: 0 0 0 auto;
   filter: grayscale(1) contrast(1.02);
   transition: filter 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -1095,21 +1209,6 @@ button {
   color: var(--ink-soft);
   font-family: var(--font-mono);
   font-size: 0.64rem;
-}
-
-.portrait--image img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center bottom;
-  filter: grayscale(1) contrast(1.04) drop-shadow(0 26px 28px var(--portrait-glow));
-  transition: filter 0.7s cubic-bezier(0.22, 1, 0.36, 1);
-  -webkit-user-drag: none;
-}
-
-.portrait--image {
-  margin-bottom: 0;
 }
 
 /* Hero facts strip --------------------------------------------- */
@@ -1324,9 +1423,6 @@ button {
     filter: blur(1px) saturate(1.08);
   }
 
-  .portrait--image:hover img {
-    filter: grayscale(0) contrast(1) drop-shadow(0 26px 28px var(--portrait-glow));
-  }
 }
 
 /* ---------------------------------------------------------------
@@ -1349,12 +1445,14 @@ button {
 
   .hero-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(2.25rem, 7vw, 3.75rem);
-    padding-block: clamp(1.75rem, 5vh, 3rem) clamp(2.5rem, 7vh, 4rem);
+    gap: clamp(1.5rem, 5vw, 2.75rem);
+    padding-block: clamp(1.75rem, 5vh, 3rem) 0;
   }
 
   .hero-copy {
+    align-self: start;
     max-width: none;
+    padding-bottom: 0;
   }
 
   .hero-title {
@@ -1381,12 +1479,18 @@ button {
     max-width: 37rem;
   }
 
-  .hero-portrait,
-  .hero-portrait__inner {
+  .hero-portrait {
     justify-content: center;
+    margin-right: 0;
   }
 
-  .portrait {
+  .portrait--image {
+    --reveal-radius: 124px;
+    width: min(100%, 21rem);
+    height: auto;
+  }
+
+  .portrait--placeholder {
     width: min(100%, 22.5rem);
     margin-inline: auto;
   }
@@ -1480,7 +1584,11 @@ button {
     height: 2.25rem;
   }
 
-  .portrait {
+  .portrait--image {
+    width: min(100%, 18.75rem);
+  }
+
+  .portrait--placeholder {
     width: min(100%, 19.5rem);
   }
 
