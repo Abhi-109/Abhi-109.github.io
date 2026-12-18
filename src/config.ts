@@ -132,7 +132,7 @@ export const portfolio: PortfolioConfig = {
     },
   },
   portrait: {
-    src: '',
+    src: '/portrait.png',
     alt: 'Portrait of Abhishek S',
     placeholderFile: 'public/portrait.png',
   },
