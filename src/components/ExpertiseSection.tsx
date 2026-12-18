@@ -4,26 +4,31 @@ import {
   lazy,
   useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
-import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion'
-import type { Variants } from 'framer-motion'
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import type {
+  CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactNode,
+  RefObject,
+} from 'react'
+import { useInView, useReducedMotion } from 'framer-motion'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { portfolio } from '../config'
 import type { ExpertiseDoor } from '../config'
 
 const DoorScene = lazy(() => import('./doors/DoorScene'))
 
-/** Downloads/parses the 3D chunk ahead of scrolling so doors open without waiting. */
+/** Downloads/parses the 3D chunk ahead of scrolling so the doors are ready without waiting. */
 function preloadDoorScene() {
   void import('./doors/DoorScene').catch(() => undefined)
 }
 
-const EASE_OUT = [0.22, 1, 0.36, 1] as const
 const SWIPE_THRESHOLD = 38
+const OPEN_DELAY_MS = 760
 
 interface ExpertiseSectionProps {
   dark: boolean
@@ -105,8 +110,81 @@ function DoorFallback({ doors }: { doors: readonly ExpertiseDoor[] }) {
               <li key={skill}>{skill}</li>
             ))}
           </ul>
+          <Link className="door-fallback__open" to={`/expertise/${door.id}`}>
+            <span>Open page</span>
+            <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
+          </Link>
         </article>
       ))}
+    </div>
+  )
+}
+
+interface DoorCardProps {
+  door: ExpertiseDoor
+  index: number
+  total: number
+  hint: string
+  overlay?: boolean
+  openLabel?: string
+  onOpen?: () => void
+  onClose?: () => void
+  elementRef?: RefObject<HTMLDivElement | null>
+}
+
+/** Compact door summary: title, up to five skills and the line that leads to the door page. */
+function DoorCard({
+  door,
+  index,
+  total,
+  hint,
+  overlay = false,
+  openLabel,
+  onOpen,
+  onClose,
+  elementRef,
+}: DoorCardProps) {
+  const skills = door.skills.slice(0, 5)
+
+  return (
+    <div
+      ref={elementRef}
+      className={`door-card${overlay ? ' door-card--overlay' : ' door-card--inline'}`}
+      style={{ '--door-accent': door.color } as CSSProperties}
+    >
+      <div className="door-card__top">
+        <span className="door-card__kicker">
+          Door {String(index + 1).padStart(2, '0')} / {String(total).padStart(2, '0')}
+        </span>
+        <span className="door-card__swatch" aria-hidden="true" />
+        {onClose ? (
+          <button
+            type="button"
+            className="door-card__close"
+            onClick={onClose}
+            aria-label={`Close the ${door.title} preview`}
+          >
+            <X size={13} strokeWidth={2} aria-hidden="true" />
+          </button>
+        ) : null}
+      </div>
+
+      <h3 className="door-card__title">{door.title}</h3>
+
+      <ul className="door-card__skills" aria-label={`${door.title} skills`}>
+        {skills.map((skill) => (
+          <li key={skill}>{skill}</li>
+        ))}
+      </ul>
+
+      <p className="door-card__hint">{hint}</p>
+
+      {openLabel && onOpen ? (
+        <button type="button" className="door-card__open" onClick={onOpen}>
+          <span>{openLabel}</span>
+          <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -114,23 +192,33 @@ function DoorFallback({ doors }: { doors: readonly ExpertiseDoor[] }) {
 export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
   const { expertise } = portfolio
   const { doors } = expertise
+  const navigate = useNavigate()
 
   const reduceMotion = useReducedMotion()
   const compact = useMediaQuery('(max-width: 980px)')
+  // Touch-first screens get the inline card with an explicit "Open page" button.
+  const coarse = useMediaQuery('(hover: none)')
+  const inlineCard = compact || coarse
+
   const stageRef = useRef<HTMLDivElement>(null)
-  const panelSlotRef = useRef<HTMLDivElement>(null)
-  const closeButtonRef = useRef<HTMLButtonElement>(null)
-  const suppressClickRef = useRef(false)
+  const cardRef = useRef<HTMLDivElement>(null)
+  const hitRefs = useRef<Array<HTMLButtonElement | null>>([])
   const pressRef = useRef<{ pointerId: number; x: number; y: number; swiped: boolean } | null>(null)
+  const suppressClickRef = useRef(false)
+  const lastPointerTypeRef = useRef<string>('mouse')
+  const openingRef = useRef(false)
 
   const sceneReady = useInView(stageRef, { margin: '420px 0px 420px 0px', once: true })
   const sceneActive = useInView(stageRef, { margin: '90px 0px 90px 0px' })
 
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null)
   const [sceneFailed, setSceneFailed] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
-  const [mobileIndex, setMobileIndex] = useState(0)
+  const [compactIndex, setCompactIndex] = useState(0)
+  const [hoverIndex, setHoverIndex] = useState<number | null>(null)
+  const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
+  const [openingIndex, setOpeningIndex] = useState<number | null>(null)
+  const [flashX, setFlashX] = useState(50)
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
@@ -143,118 +231,196 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
     return () => window.clearTimeout(timer)
   }, [])
 
-  const selectedIndex = useMemo(
-    () => (selectedId ? doors.findIndex((door) => door.id === selectedId) : -1),
-    [doors, selectedId],
-  )
-  const selectedDoor = selectedIndex >= 0 ? doors[selectedIndex] : null
-  const hoveredDoor = hoveredIndex !== null ? (doors[hoveredIndex] ?? null) : null
+  // Layout or pointer changes start from a clean preview state.
+  useEffect(() => {
+    setHoverIndex(null)
+    setFocusIndex(null)
+    setPinnedIndex(null)
+  }, [compact, coarse])
+
   const canUseScene = webglSupported === true && !sceneFailed
   const showFallback = webglSupported === false || sceneFailed
   const mountScene = canUseScene && sceneReady
 
-  useEffect(() => {
-    if (selectedIndex >= 0) setMobileIndex(selectedIndex)
-  }, [selectedIndex])
+  // Opening wins, then pointer hover, then keyboard focus, then a pinned touch preview.
+  const previewIndex = openingIndex ?? hoverIndex ?? focusIndex ?? pinnedIndex
+  const cardDoor =
+    previewIndex !== null && openingIndex === null ? (doors[previewIndex] ?? null) : null
 
-  useEffect(() => {
-    if (selectedId !== null || compact) setHoveredIndex(null)
-  }, [compact, selectedId])
-
-  useEffect(() => {
-    if (!selectedId) return
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSelectedId(null)
-        setHoveredIndex(null)
-        setAnnouncement('Door closed.')
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId])
-
-  useEffect(() => {
-    if (!selectedId) return
-    const focusTimer = window.setTimeout(() => {
-      closeButtonRef.current?.focus({ preventScroll: true })
-    }, 120)
-    return () => window.clearTimeout(focusTimer)
-  }, [selectedId])
-
-  // On compact screens the panel stacks below the stage, so bring it into view
-  // when a door is opened from the text index further down the page.
-  useEffect(() => {
-    if (!compact || !selectedId) return
-    const scrollTimer = window.setTimeout(
-      () => {
-        panelSlotRef.current?.scrollIntoView({
-          behavior: reduceMotion ? 'auto' : 'smooth',
-          block: 'nearest',
-        })
-      },
-      reduceMotion ? 180 : 460,
-    )
-    return () => window.clearTimeout(scrollTimer)
-  }, [compact, reduceMotion, selectedId])
-
-  useEffect(() => {
-    if (compact || selectedId || hoveredIndex === null) return
-    const previousCursor = document.body.style.cursor
-    document.body.style.cursor = 'pointer'
-    return () => {
-      document.body.style.cursor = previousCursor
-    }
-  }, [compact, hoveredIndex, selectedId])
-
-  const activateDoor = useCallback(
+  const requestOpen = useCallback(
     (index: number) => {
+      if (openingRef.current) return
       const door = doors[index]
       if (!door) return
-      setHoveredIndex(null)
-      setMobileIndex(index)
-      setSelectedId(door.id)
-      setAnnouncement(`${door.title} door opened.`)
+      openingRef.current = true
+
+      const stage = stageRef.current
+      const hit = hitRefs.current[index]
+      if (stage && hit) {
+        const stageRect = stage.getBoundingClientRect()
+        const hitRect = hit.getBoundingClientRect()
+        if (stageRect.width > 0) {
+          const percent = ((hitRect.left + hitRect.width / 2 - stageRect.left) / stageRect.width) * 100
+          setFlashX(Math.max(8, Math.min(92, percent)))
+        }
+      }
+
+      setOpeningIndex(index)
+      setHoverIndex(null)
+      setFocusIndex(null)
+      setPinnedIndex(null)
+      setAnnouncement(`Opening the ${door.title} door.`)
     },
     [doors],
   )
 
-  const closeDoor = useCallback(() => {
-    setSelectedId(null)
-    setHoveredIndex(null)
-    setAnnouncement('Door closed.')
+  // Let the camera move and the leaf swing, then route to the door page.
+  useEffect(() => {
+    if (openingIndex === null) return
+    const door = doors[openingIndex]
+    if (!door) return
+    const timer = window.setTimeout(
+      () => navigate(`/expertise/${door.id}`),
+      reduceMotion ? 0 : OPEN_DELAY_MS,
+    )
+    return () => window.clearTimeout(timer)
+  }, [doors, navigate, openingIndex, reduceMotion])
+
+  const dismissPreview = useCallback(() => {
+    setHoverIndex(null)
+    setFocusIndex(null)
+    setPinnedIndex(null)
+    setAnnouncement('Door preview closed.')
   }, [])
 
-  const toggleDoorFromIndex = (index: number) => {
-    const door = doors[index]
-    if (!door) return
-    if (selectedId === door.id) closeDoor()
-    else activateDoor(index)
-  }
+  // Escape closes a pinned or focused preview and returns focus to the page.
+  useEffect(() => {
+    if (pinnedIndex === null && focusIndex === null) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      const active = document.activeElement
+      if (active instanceof HTMLElement && active.classList.contains('door-hit')) active.blur()
+      setHoverIndex(null)
+      setFocusIndex(null)
+      setPinnedIndex(null)
+      setAnnouncement('Door preview closed.')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [focusIndex, pinnedIndex])
 
-  const handleActivate = useCallback(
-    (index: number) => {
-      if (compact && selectedId === null && index !== mobileIndex) {
-        setMobileIndex(index)
-        return
+  // Place the hover/focus card inside the previewed door's column, at the foot of the stage,
+  // so it never covers a neighbouring door. It follows the door as the camera eases.
+  useEffect(() => {
+    if (inlineCard || previewIndex === null || cardDoor === null) return
+    let frame = 0
+
+    const place = () => {
+      const stage = stageRef.current
+      const card = cardRef.current
+      const hit = hitRefs.current[previewIndex]?.getBoundingClientRect()
+      if (stage && card && hit && hit.width > 0) {
+        const stageRect = stage.getBoundingClientRect()
+        const left = hit.left - stageRect.left
+        const right = hit.right - stageRect.left
+
+        const previous = hitRefs.current[previewIndex - 1]?.getBoundingClientRect()
+        const next = hitRefs.current[previewIndex + 1]?.getBoundingClientRect()
+        const gap = 10
+        const boundLeft =
+          previous && previous.width > 0 ? (previous.right - stageRect.left + left) / 2 : 8
+        const boundRight =
+          next && next.width > 0 ? (right + (next.left - stageRect.left)) / 2 : stageRect.width - 8
+
+        const maxWidth = Math.max(140, boundRight - boundLeft - gap * 2)
+        const width = Math.min(238, maxWidth)
+        card.style.width = `${width.toFixed(1)}px`
+
+        const cardHeight = card.offsetHeight
+        const centre = (left + right) / 2
+        const x = Math.max(boundLeft + gap, Math.min(boundRight - gap - width, centre - width / 2))
+        const y = Math.max(10, stageRect.height - cardHeight - 16)
+
+        card.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+        card.style.opacity = '1'
       }
-      activateDoor(index)
-    },
-    [activateDoor, compact, mobileIndex, selectedId],
-  )
+      frame = window.requestAnimationFrame(place)
+    }
 
-  const goToMobile = useCallback(
+    frame = window.requestAnimationFrame(place)
+    return () => window.cancelAnimationFrame(frame)
+  }, [cardDoor, inlineCard, previewIndex])
+
+  const goToCompact = useCallback(
     (nextIndex: number) => {
       const clamped = Math.max(0, Math.min(doors.length - 1, nextIndex))
-      setMobileIndex(clamped)
-      setHoveredIndex(null)
+      setCompactIndex(clamped)
+      setPinnedIndex(null)
+      const door = doors[clamped]
+      if (door) setAnnouncement(`Door ${clamped + 1} of ${doors.length}: ${door.title}.`)
     },
-    [doors.length],
+    [doors],
   )
 
+  const handleDoorEnter = (event: ReactPointerEvent<HTMLButtonElement>, index: number) => {
+    if (event.pointerType === 'touch' || openingRef.current) return
+    setHoverIndex(index)
+  }
+
+  const handleDoorLeave = (event: ReactPointerEvent<HTMLButtonElement>, index: number) => {
+    if (event.pointerType === 'touch') return
+    setHoverIndex((current) => (current === index ? null : current))
+  }
+
+  const handleDoorFocus = (index: number) => {
+    if (openingRef.current) return
+    setFocusIndex(index)
+    if (compact) {
+      setPinnedIndex(null)
+      setCompactIndex(index)
+    }
+  }
+
+  const handleDoorBlur = (index: number) => {
+    setFocusIndex((current) => (current === index ? null : current))
+  }
+
+  const handleDoorClick = (event: ReactMouseEvent<HTMLButtonElement>, index: number) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false
+      return
+    }
+    if (openingRef.current) return
+    const door = doors[index]
+    if (!door) return
+
+    // Keyboard Enter / Space on a focused door opens its page.
+    if (event.detail === 0) {
+      requestOpen(index)
+      return
+    }
+
+    if (coarse && lastPointerTypeRef.current !== 'mouse') {
+      // Touch or pen: the first tap shows the card, a second tap on the same door opens it.
+      if (pinnedIndex === index) {
+        requestOpen(index)
+        return
+      }
+      setPinnedIndex(index)
+      setFocusIndex(null)
+      setHoverIndex(null)
+      if (compact) setCompactIndex(index)
+      setAnnouncement(`${door.title} preview. Use Open page or tap the door again to open it.`)
+      return
+    }
+
+    requestOpen(index)
+  }
+
   const onPointerDownCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
+    lastPointerTypeRef.current = event.pointerType || 'mouse'
     suppressClickRef.current = false
-    if (!compact || selectedId !== null) {
+    if (!compact || openingRef.current) {
       pressRef.current = null
       return
     }
@@ -289,39 +455,17 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
     suppressClickRef.current = true
     window.setTimeout(() => {
       suppressClickRef.current = false
-    }, 90)
+    }, 140)
 
-    if (dx < 0) goToMobile(mobileIndex + 1)
-    else goToMobile(mobileIndex - 1)
+    if (dx < 0) goToCompact(compactIndex + 1)
+    else goToCompact(compactIndex - 1)
   }
 
   const onPointerCancelCapture = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (pressRef.current?.pointerId === event.pointerId) pressRef.current = null
   }
 
-  const hintText = compact
-    ? expertise.hintCompact
-    : hoveredDoor
-      ? `Select to open ${hoveredDoor.title}`
-      : expertise.hint
-
-  const listVariants: Variants = reduceMotion
-    ? { hidden: {}, show: {} }
-    : {
-        hidden: {},
-        show: { transition: { delayChildren: 0.34, staggerChildren: 0.085 } },
-      }
-
-  const itemVariants: Variants = reduceMotion
-    ? { hidden: { opacity: 1 }, show: { opacity: 1 } }
-    : {
-        hidden: { opacity: 0, x: selectedDoor?.side === 'left' ? 14 : -14 },
-        show: {
-          opacity: 1,
-          x: 0,
-          transition: { duration: 0.5, ease: EASE_OUT },
-        },
-      }
+  const hintText = compact ? expertise.hintCompact : expertise.hint
 
   return (
     <section id="expertise" className="expertise" aria-labelledby="expertise-title">
@@ -356,16 +500,14 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
                 <Suspense fallback={<SceneLoading />}>
                   <DoorScene
                     doors={doors}
-                    selectedIndex={selectedIndex >= 0 ? selectedIndex : null}
-                    hoveredIndex={hoveredIndex}
-                    mobileIndex={mobileIndex}
                     compact={compact}
+                    compactIndex={compactIndex}
+                    previewIndex={previewIndex}
+                    openingIndex={openingIndex}
                     dark={dark}
                     reduceMotion={Boolean(reduceMotion)}
                     active={sceneActive}
-                    onHover={setHoveredIndex}
-                    onActivate={handleActivate}
-                    suppressClickRef={suppressClickRef}
+                    hitRefs={hitRefs}
                   />
                 </Suspense>
               </SceneErrorBoundary>
@@ -374,19 +516,53 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
             <SceneLoading />
           )}
 
-          {!selectedDoor && !showFallback ? (
+          {/* Invisible buttons sit over each projected arch: hover, focus, click and tap all live here. */}
+          {mountScene && !showFallback ? (
+            <div className="expertise__hits">
+              {doors.map((door, index) => (
+                <button
+                  key={door.id}
+                  ref={(node) => {
+                    hitRefs.current[index] = node
+                  }}
+                  type="button"
+                  className="door-hit"
+                  aria-label={`${door.title}: open door page`}
+                  onPointerEnter={(event) => handleDoorEnter(event, index)}
+                  onPointerLeave={(event) => handleDoorLeave(event, index)}
+                  onFocus={() => handleDoorFocus(index)}
+                  onBlur={() => handleDoorBlur(index)}
+                  onClick={(event) => handleDoorClick(event, index)}
+                />
+              ))}
+            </div>
+          ) : null}
+
+          {mountScene && !showFallback && previewIndex === null && openingIndex === null ? (
             <div className="expertise__hint" aria-hidden="true">
               {hintText}
             </div>
           ) : null}
 
-          {!selectedDoor && compact && !showFallback ? (
+          {cardDoor && previewIndex !== null && !inlineCard ? (
+            <DoorCard
+              key={cardDoor.id}
+              elementRef={cardRef}
+              door={cardDoor}
+              index={previewIndex}
+              total={doors.length}
+              hint={expertise.cardHint}
+              overlay
+            />
+          ) : null}
+
+          {compact && mountScene && openingIndex === null ? (
             <div className="expertise__pager" aria-label="Browse doors">
               <button
                 type="button"
                 className="expertise__pager-arrow"
-                onClick={() => goToMobile(mobileIndex - 1)}
-                disabled={mobileIndex === 0}
+                onClick={() => goToCompact(compactIndex - 1)}
+                disabled={compactIndex === 0}
                 aria-label="Previous door"
               >
                 <ChevronLeft size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -396,10 +572,10 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
                   <button
                     key={door.id}
                     type="button"
-                    className={`expertise__pager-dot${index === mobileIndex ? ' is-active' : ''}`}
-                    onClick={() => goToMobile(index)}
+                    className={`expertise__pager-dot${index === compactIndex ? ' is-active' : ''}`}
+                    onClick={() => goToCompact(index)}
                     aria-label={`Show door ${index + 1}: ${door.title}`}
-                    aria-current={index === mobileIndex ? 'true' : undefined}
+                    aria-current={index === compactIndex ? 'true' : undefined}
                   >
                     <span aria-hidden="true" />
                   </button>
@@ -408,8 +584,8 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
               <button
                 type="button"
                 className="expertise__pager-arrow"
-                onClick={() => goToMobile(mobileIndex + 1)}
-                disabled={mobileIndex === doors.length - 1}
+                onClick={() => goToCompact(compactIndex + 1)}
+                disabled={compactIndex === doors.length - 1}
                 aria-label="Next door"
               >
                 <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
@@ -417,75 +593,33 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
             </div>
           ) : null}
 
+          {openingIndex !== null && !reduceMotion ? (
+            <span
+              className="expertise__flash"
+              style={{ '--flash-x': `${flashX}%` } as CSSProperties}
+              aria-hidden="true"
+            />
+          ) : null}
+
           <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
             {announcement}
           </span>
         </div>
 
-        <AnimatePresence mode="wait" initial={false}>
-          {selectedDoor ? (
-            <motion.div
-              key={selectedDoor.id}
-              ref={panelSlotRef}
-              className={`door-panel-slot door-panel-slot--${selectedDoor.side}`}
-              initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
-              transition={reduceMotion ? { duration: 0.12 } : { duration: 0.36, ease: EASE_OUT }}
-            >
-              <aside
-                className="door-panel"
-                style={{ '--door-accent': selectedDoor.color } as CSSProperties}
-                aria-labelledby={`door-panel-title-${selectedDoor.id}`}
-              >
-                <div className="door-panel__top">
-                  <span className="door-panel__kicker">
-                    Door {String(selectedIndex + 1).padStart(2, '0')} /{' '}
-                    {String(doors.length).padStart(2, '0')}
-                  </span>
-                  <span className="door-panel__swatch" aria-hidden="true" />
-                  {selectedDoor.learning ? (
-                    <span className="door-panel__badge">Learning now</span>
-                  ) : null}
-                </div>
-
-                <h3 id={`door-panel-title-${selectedDoor.id}`} className="door-panel__title">
-                  {selectedDoor.title}
-                </h3>
-
-                {selectedDoor.learning ? (
-                  <p className="door-panel__note">{expertise.learningNote}</p>
-                ) : null}
-
-                <motion.ul
-                  className="door-panel__skills"
-                  variants={listVariants}
-                  initial={reduceMotion ? false : 'hidden'}
-                  animate="show"
-                >
-                  {selectedDoor.skills.map((skill, index) => (
-                    <motion.li key={skill} className="door-panel__skill" variants={itemVariants}>
-                      <span className="door-panel__skill-index" aria-hidden="true">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span>{skill}</span>
-                    </motion.li>
-                  ))}
-                </motion.ul>
-
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  className="door-panel__close"
-                  onClick={closeDoor}
-                >
-                  <span>Close door</span>
-                  <X size={14} strokeWidth={1.9} aria-hidden="true" />
-                </button>
-              </aside>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>
+        {cardDoor && previewIndex !== null && inlineCard ? (
+          <div className="expertise__card-slot">
+            <DoorCard
+              key={cardDoor.id}
+              door={cardDoor}
+              index={previewIndex}
+              total={doors.length}
+              hint={expertise.cardHint}
+              openLabel={expertise.cardOpenLabel}
+              onOpen={() => requestOpen(previewIndex)}
+              onClose={dismissPreview}
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="container expertise__index">
@@ -495,62 +629,39 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
         </div>
 
         <div className="door-index">
-          {doors.map((door, index) => {
-            const isActive = selectedId === door.id
-            const titleContent = (
-              <>
-                <span className="door-index__title">{door.title}</span>
-                {canUseScene ? (
-                  <span className="door-index__action">
-                    {isActive ? 'Close' : 'Open door'}
-                    <span aria-hidden="true" className="door-index__action-arrow">
-                      ↗
-                    </span>
-                  </span>
-                ) : null}
-              </>
-            )
+          {doors.map((door, index) => (
+            <article
+              key={door.id}
+              className="door-index__item"
+              style={{ '--door-accent': door.color } as CSSProperties}
+            >
+              <div className="door-index__meta">
+                <span className="door-index__num">{String(index + 1).padStart(2, '0')}</span>
+                <span className="door-index__swatch" aria-hidden="true" />
+                {door.learning ? <span className="door-index__tag">Learning now</span> : null}
+              </div>
 
-            return (
-              <article
-                key={door.id}
-                className={`door-index__item${isActive ? ' is-active' : ''}`}
-                style={{ '--door-accent': door.color } as CSSProperties}
+              <Link
+                className="door-index__trigger"
+                to={`/expertise/${door.id}`}
+                aria-label={`Open the ${door.title} page`}
               >
-                <div className="door-index__meta">
-                  <span className="door-index__num">{String(index + 1).padStart(2, '0')}</span>
-                  <span className="door-index__swatch" aria-hidden="true" />
-                  {door.learning ? <span className="door-index__tag">Learning now</span> : null}
-                </div>
+                <span className="door-index__title">{door.title}</span>
+                <span className="door-index__action">
+                  {expertise.cardOpenLabel}
+                  <span aria-hidden="true" className="door-index__action-arrow">
+                    ↗
+                  </span>
+                </span>
+              </Link>
 
-                {canUseScene ? (
-                  <button
-                    type="button"
-                    className="door-index__trigger"
-                    onClick={() => toggleDoorFromIndex(index)}
-                    aria-pressed={isActive}
-                    aria-label={
-                      isActive
-                        ? `Close the ${door.title} door`
-                        : `Open the ${door.title} door`
-                    }
-                  >
-                    {titleContent}
-                  </button>
-                ) : (
-                  <div className="door-index__trigger door-index__trigger--static">
-                    {titleContent}
-                  </div>
-                )}
-
-                <ul className="door-index__skills">
-                  {door.skills.map((skill) => (
-                    <li key={skill}>{skill}</li>
-                  ))}
-                </ul>
-              </article>
-            )
-          })}
+              <ul className="door-index__skills">
+                {door.skills.map((skill) => (
+                  <li key={skill}>{skill}</li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
       </div>
     </section>

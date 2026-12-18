@@ -27,6 +27,23 @@ export const HANDLE_X = 0.795
 export const HANDLE_Y = 1.04
 export const PLATE_Y = 2.19
 
+/* Leaf motion: 15 degrees ajar on preview, hard stop at 95 degrees when opening. */
+export const AJAR_ANGLE = (15 * Math.PI) / 180
+export const OPEN_ANGLE = (95 * Math.PI) / 180
+
+/* Recess: a deep, wider cavity behind the opening so the leaf swings clear of every wall. */
+export const RECESS_WIDTH = 1.32
+export const RECESS_DEPTH = 0.9
+export const RECESS_FRONT_Z = -0.2
+export const RECESS_CENTER_Z = RECESS_FRONT_Z - RECESS_DEPTH / 2
+export const RECESS_BACK_Z = RECESS_FRONT_Z - RECESS_DEPTH
+
+/* Screen-space hit target outline (projected corners) for the DOM door buttons. */
+export const HIT_HALF_WIDTH = 0.6
+export const HIT_Z = 0.2
+export const HIT_TOP_Y = DOOR_BOTTOM_Y + DOOR_HEIGHT + FRAME_WIDTH + 0.035
+export const HIT_BOTTOM_Y = DOOR_BOTTOM_Y - 0.03
+
 export interface RibSpec {
   x: number
   y: number

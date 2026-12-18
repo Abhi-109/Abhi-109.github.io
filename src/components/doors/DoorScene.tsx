@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import type { MutableRefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
@@ -6,6 +7,10 @@ import type { ExpertiseDoor } from '../../config'
 import { InteractiveDoor } from './InteractiveDoor'
 import {
   FLOOR_Y,
+  HIT_BOTTOM_Y,
+  HIT_HALF_WIDTH,
+  HIT_TOP_Y,
+  HIT_Z,
   RIB_RADIUS,
   WALL_DEPTH,
   createFrameGeometry,
@@ -15,21 +20,19 @@ import {
   doorHomeX,
 } from './geometry'
 
-const COMPACT_SPACING = 1.22
-const SELECTED_FRAMING_OFFSET = 1.0
+const DESKTOP_CAMERA = { y: 0.34, z: 6.4, lookY: 0.13 }
+const COMPACT_CAMERA = { y: 0.26, z: 5.75, lookY: 0.1 }
 
 export interface DoorSceneProps {
   doors: readonly ExpertiseDoor[]
-  selectedIndex: number | null
-  hoveredIndex: number | null
-  mobileIndex: number
   compact: boolean
+  compactIndex: number
+  previewIndex: number | null
+  openingIndex: number | null
   dark: boolean
   reduceMotion: boolean
   active: boolean
-  onHover: (index: number | null) => void
-  onActivate: (index: number) => void
-  suppressClickRef: { current: boolean }
+  hitRefs: MutableRefObject<Array<HTMLButtonElement | null>>
 }
 
 function seededRandom(seed: number) {
@@ -124,55 +127,48 @@ function createConcreteTexture() {
 }
 
 function CameraRig({
-  selectedDoor,
-  selectedHomeX,
-  hoveredIndex,
+  openingX,
+  previewX,
   compact,
+  compactX,
+  hasPreview,
   reduceMotion,
-  centers,
 }: {
-  selectedDoor: ExpertiseDoor | null
-  selectedHomeX: number | null
-  hoveredIndex: number | null
+  openingX: number | null
+  previewX: number | null
   compact: boolean
+  compactX: number
+  hasPreview: boolean
   reduceMotion: boolean
-  centers: readonly number[]
 }) {
   const { camera } = useThree()
-  const lookRef = useRef(new THREE.Vector3(0, 0.13, 0))
-  const desiredPosition = useMemo(() => new THREE.Vector3(0, 0.34, 6.9), [])
-  const desiredLook = useMemo(() => new THREE.Vector3(0, 0.13, 0), [])
+  const lookRef = useRef(new THREE.Vector3(0, DESKTOP_CAMERA.lookY, 0))
+  const desiredPosition = useMemo(() => new THREE.Vector3(0, DESKTOP_CAMERA.y, DESKTOP_CAMERA.z), [])
+  const desiredLook = useMemo(() => new THREE.Vector3(0, DESKTOP_CAMERA.lookY, 0), [])
+  const opening = openingX !== null
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 24)
 
-    if (selectedDoor && selectedHomeX !== null) {
-      if (compact) {
-        desiredPosition.set(0, 0.28, 5.78)
-        desiredLook.set(0, 0.08, 0)
-      } else {
-        const side = selectedDoor.side === 'left' ? -1 : 1
-        const anchorX = selectedHomeX - side * SELECTED_FRAMING_OFFSET
-        desiredPosition.set(anchorX - side * 0.06, 0.34, 5.72)
-        desiredLook.set(anchorX, 0.13, 0)
-      }
+    if (opening && openingX !== null) {
+      // Move toward the chosen door before the page changes.
+      desiredPosition.set(openingX, 0.3, compact ? 3.9 : 3.5)
+      desiredLook.set(openingX, 0.1, 0)
     } else if (compact) {
-      desiredPosition.set(0, 0.26, 6.25)
-      desiredLook.set(0, 0.08, 0)
+      desiredPosition.set(compactX, COMPACT_CAMERA.y, hasPreview && !reduceMotion ? 5.5 : COMPACT_CAMERA.z)
+      desiredLook.set(compactX, COMPACT_CAMERA.lookY, 0)
+    } else if (previewX !== null && !reduceMotion) {
+      // A gentle push in toward the previewed door; the whole row stays in view.
+      // With reduced motion the camera stays still and only the card and leaf respond.
+      desiredPosition.set(previewX * 0.05, DESKTOP_CAMERA.y, 6.24)
+      desiredLook.set(previewX * 0.04, DESKTOP_CAMERA.lookY, 0)
     } else {
-      const hoverX = hoveredIndex !== null ? (centers[hoveredIndex] ?? 0) : 0
-      const pointerX = reduceMotion ? 0 : state.pointer.x
-      const pointerY = reduceMotion ? 0 : state.pointer.y
-      desiredPosition.set(
-        hoverX * 0.075 + pointerX * 0.035,
-        0.34 - pointerY * 0.02,
-        hoveredIndex !== null ? 6.78 : 6.9,
-      )
-      desiredLook.set(hoverX * 0.07 + pointerX * 0.025, 0.14, 0)
+      desiredPosition.set(0, DESKTOP_CAMERA.y, DESKTOP_CAMERA.z)
+      desiredLook.set(0, DESKTOP_CAMERA.lookY, 0)
     }
 
-    const positionLambda = reduceMotion ? 55 : selectedDoor ? 3.1 : 3.8
-    const lookLambda = reduceMotion ? 55 : 4.2
+    const positionLambda = reduceMotion ? 60 : opening ? 2.6 : 3.6
+    const lookLambda = reduceMotion ? 60 : opening ? 3.2 : 4.2
 
     camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPosition.x, positionLambda, dt)
     camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPosition.y, positionLambda, dt)
@@ -183,6 +179,70 @@ function CameraRig({
     lookRef.current.z = THREE.MathUtils.damp(lookRef.current.z, desiredLook.z, lookLambda, dt)
 
     camera.lookAt(lookRef.current)
+  })
+
+  return null
+}
+
+const projectVector = new THREE.Vector3()
+
+/**
+ * Projects each door's arch outline to stage pixels every frame and places the DOM buttons
+ * over the right arch. The buttons stay in sync through camera moves, resize and theme changes.
+ */
+function HitProjector({
+  centers,
+  hitRefs,
+}: {
+  centers: readonly number[]
+  hitRefs: MutableRefObject<Array<HTMLButtonElement | null>>
+}) {
+  const { camera, size } = useThree()
+  const lastRects = useRef<Array<{ left: number; top: number; width: number; height: number }>>([])
+
+  useFrame(() => {
+    camera.updateMatrixWorld()
+    for (let index = 0; index < centers.length; index += 1) {
+      const element = hitRefs.current?.[index]
+      if (!element) continue
+
+      const cx = centers[index] ?? 0
+      let minX = Infinity
+      let maxX = -Infinity
+      let minY = Infinity
+      let maxY = -Infinity
+
+      for (const corner of [
+        [cx - HIT_HALF_WIDTH, HIT_BOTTOM_Y, HIT_Z],
+        [cx + HIT_HALF_WIDTH, HIT_BOTTOM_Y, HIT_Z],
+        [cx - HIT_HALF_WIDTH, HIT_TOP_Y, HIT_Z],
+        [cx + HIT_HALF_WIDTH, HIT_TOP_Y, HIT_Z],
+      ] as const) {
+        projectVector.set(corner[0], corner[1], corner[2]).project(camera)
+        const px = (projectVector.x * 0.5 + 0.5) * size.width
+        const py = (-projectVector.y * 0.5 + 0.5) * size.height
+        if (px < minX) minX = px
+        if (px > maxX) maxX = px
+        if (py < minY) minY = py
+        if (py > maxY) maxY = py
+      }
+
+      const next = { left: minX, top: minY, width: maxX - minX, height: maxY - minY }
+      const prev = lastRects.current[index]
+      if (
+        prev &&
+        Math.abs(prev.left - next.left) < 0.35 &&
+        Math.abs(prev.top - next.top) < 0.35 &&
+        Math.abs(prev.width - next.width) < 0.35 &&
+        Math.abs(prev.height - next.height) < 0.35
+      ) {
+        continue
+      }
+      lastRects.current[index] = next
+      element.style.width = `${next.width.toFixed(1)}px`
+      element.style.height = `${next.height.toFixed(1)}px`
+      element.style.transform = `translate3d(${next.left.toFixed(1)}px, ${next.top.toFixed(1)}px, 0)`
+    }
   })
 
   return null
@@ -298,15 +358,13 @@ function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boole
 
 function SceneContent({
   doors,
-  selectedIndex,
-  hoveredIndex,
-  mobileIndex,
   compact,
+  compactIndex,
+  previewIndex,
+  openingIndex,
   dark,
   reduceMotion,
-  onHover,
-  onActivate,
-  suppressClickRef,
+  hitRefs,
 }: Omit<DoorSceneProps, 'active'>) {
   const centers = useMemo(
     () => doors.map((_, index) => doorHomeX(index, doors.length)),
@@ -336,21 +394,18 @@ function SceneContent({
     }
   }, [concrete, geometries])
 
-  const selectedDoor = selectedIndex !== null ? (doors[selectedIndex] ?? null) : null
-  const selectedHomeX = selectedIndex !== null ? (centers[selectedIndex] ?? null) : null
   const baseZ = -WALL_DEPTH
+  const openingX = openingIndex !== null ? (centers[openingIndex] ?? null) : null
+  const previewX = previewIndex !== null ? (centers[previewIndex] ?? null) : null
+  const compactX = centers[compactIndex] ?? 0
 
   return (
     <>
       <color attach="background" args={[dark ? '#090d0c' : '#101614']} />
       <Atmosphere dark={dark} reduceMotion={Boolean(reduceMotion)} />
 
-      {/* Concrete wall with real arched openings */}
-      <mesh
-        geometry={geometries.wall}
-        position={[0, 0, baseZ]}
-        receiveShadow
-      >
+      {/* Concrete wall with four true arched openings. Every opening always holds its door group. */}
+      <mesh geometry={geometries.wall} position={[0, 0, baseZ]} receiveShadow>
         <meshStandardMaterial
           map={concrete}
           bumpMap={concrete}
@@ -372,67 +427,38 @@ function SceneContent({
       </mesh>
 
       {doors.map((door, index) => {
-        const selected = selectedIndex === index
-        const hovered = hoveredIndex === index && selectedIndex === null && !compact
-
-        let targetX = centers[index]
-        let targetOpacity = 1
-
-        if (compact) {
-          if (selectedIndex !== null) {
-            if (selected) {
-              targetX = 0
-              targetOpacity = 1
-            } else {
-              targetX = centers[index] + (index < selectedIndex ? -2.5 : 2.5)
-              targetOpacity = 0
-            }
-          } else {
-            targetX = (index - mobileIndex) * COMPACT_SPACING
-            targetOpacity = Math.abs(index - mobileIndex) <= 1 ? 1 : 0
-          }
-        } else if (selectedIndex !== null) {
-          if (selected) {
-            // The chosen door stays aligned with its arch; the camera pans to frame it.
-            targetX = centers[index]
-            targetOpacity = 1
-          } else {
-            targetX = centers[index] + (centers[index] < 0 ? -1.7 : 1.7)
-            targetOpacity = 0
-          }
-        }
+        const opening = openingIndex === index
+        const previewed = !opening && previewIndex === index
+        const dimmed = openingIndex !== null ? !opening : previewIndex !== null && previewIndex !== index
 
         return (
           <InteractiveDoor
             key={door.id}
             door={door}
-            index={index}
-            homeX={centers[index]}
-            targetX={targetX}
-            targetOpacity={targetOpacity}
-            selected={selected}
-            hovered={hovered}
-            compact={compact}
+            homeX={centers[index] ?? 0}
+            previewed={previewed}
+            opening={opening}
+            dimmed={dimmed}
+            dimAmount={openingIndex !== null ? 0.4 : 0.62}
             dark={dark}
             reduceMotion={Boolean(reduceMotion)}
             frameGeometry={geometries.frame}
             leafGeometry={geometries.leaf}
             ribGeometry={geometries.rib}
             ribSpecs={ribSpecs}
-            onHover={onHover}
-            onActivate={onActivate}
-            suppressClickRef={suppressClickRef}
           />
         )
       })}
 
+      <HitProjector centers={centers} hitRefs={hitRefs} />
+
       <CameraRig
-        selectedDoor={selectedDoor}
-        selectedHomeX={selectedHomeX}
-        hoveredIndex={compact ? null : hoveredIndex}
+        openingX={openingX}
+        previewX={previewX}
         compact={compact}
+        compactX={compactX}
+        hasPreview={previewIndex !== null}
         reduceMotion={Boolean(reduceMotion)}
-        centers={centers}
       />
     </>
   )
@@ -445,7 +471,7 @@ export default function DoorScene({ active, ...props }: DoorSceneProps) {
       frameloop={active ? 'always' : 'never'}
       shadows="percentage"
       dpr={[1, 1.75]}
-      camera={{ fov: 30, near: 0.1, far: 60, position: [0, 0.34, 6.9] }}
+      camera={{ fov: 30, near: 0.1, far: 60, position: [0, DESKTOP_CAMERA.y, DESKTOP_CAMERA.z] }}
       gl={{
         antialias: true,
         alpha: false,

@@ -1785,7 +1785,7 @@ button {
   position: absolute;
   bottom: 1.15rem;
   left: 50%;
-  z-index: 6;
+  z-index: 4;
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--expertise-line);
   border-radius: 999px;
@@ -1810,160 +1810,272 @@ button {
   display: none;
 }
 
-/* Panel shell — desktop overlays the stage, mobile stacks beneath it */
-.door-panel-slot {
+/* Screen-space door buttons: transparent arch hit areas over the projected doors. */
+.expertise__hits {
   position: absolute;
   inset: 0;
-  z-index: 7;
-  display: flex;
-  align-items: center;
-  padding-block: 1.75rem;
+  z-index: 3;
   pointer-events: none;
+  touch-action: pan-y;
 }
 
-.door-panel-slot--left {
-  justify-content: flex-end;
-  padding-right: clamp(2rem, 8vw, 10rem);
-  padding-left: var(--gutter);
+.door-hit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px 999px 6px 6px;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  /* Horizontal drags reach the swipe handler; vertical drags still scroll the page. */
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.door-panel-slot--right {
-  justify-content: flex-start;
-  padding-right: var(--gutter);
-  padding-left: clamp(2rem, 8vw, 10rem);
+.door-hit:focus-visible {
+  outline: 2px solid var(--expertise-brass);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(7, 11, 10, 0.55);
 }
 
-.door-panel {
-  width: min(31rem, 36vw);
-  max-height: 100%;
-  overflow-y: auto;
-  padding: clamp(1.4rem, 2.2vw, 2.1rem);
-  border: 1px solid var(--expertise-line);
-  border-top: 2px solid var(--door-accent, var(--brass));
-  background: rgba(11, 16, 15, 0.95);
+/* Hover / focus info card (desktop overlay; touch uses the inline card below). */
+.door-card {
+  --door-accent: var(--expertise-brass);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem 0.9rem;
+  border: 1px solid var(--expertise-line-strong);
+  border-top: 2px solid var(--door-accent);
+  background: rgba(9, 14, 13, 0.94);
   color: var(--expertise-ink);
   box-shadow:
-    0 32px 70px -28px rgba(0, 0, 0, 0.9),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  pointer-events: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(242, 241, 235, 0.24) transparent;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+    0 24px 46px -24px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-.door-panel__top {
+.door-card--overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  width: 14rem;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, width;
+  transition: opacity 0.22s ease;
+}
+
+.door-card__top {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin-bottom: 0.95rem;
+  gap: 0.45rem;
 }
 
-.door-panel__kicker {
+.door-card__kicker {
   color: var(--expertise-muted);
-  font-size: 0.58rem;
+  font-size: 0.52rem;
   font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: 0.17em;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.door-panel__swatch {
-  width: 0.5rem;
-  height: 0.5rem;
+.door-card__swatch {
+  width: 0.42rem;
+  height: 0.42rem;
   border-radius: 50%;
-  background: var(--door-accent, var(--brass));
+  background: var(--door-accent);
 }
 
-.door-panel__badge {
+.door-card__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
   margin-left: auto;
-  padding: 0.28rem 0.52rem;
-  border: 1px solid rgba(215, 163, 106, 0.45);
-  border-radius: 999px;
-  color: #e4b783;
-  font-size: 0.5rem;
-  font-weight: 650;
-  line-height: 1.2;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  padding: 0;
+  border: 1px solid var(--expertise-line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--expertise-ink);
+  cursor: pointer;
 }
 
-.door-panel__title {
+.door-card__title {
   margin: 0;
   color: #f2f1eb;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.35vw, 2.3rem);
+  font-size: clamp(1.05rem, 1.15vw, 1.25rem);
   font-weight: 650;
-  line-height: 1.06;
-  letter-spacing: -0.045em;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-.door-panel__note {
-  margin: 0.7rem 0 0;
-  padding-left: 0.7rem;
-  border-left: 1px solid var(--door-accent, var(--brass));
-  color: #d6b38e;
-  font-size: 0.79rem;
-  line-height: 1.55;
-}
-
-.door-panel__skills {
-  margin: 1.3rem 0 0;
+.door-card__skills {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  margin: 0;
   padding: 0;
-  border-top: 1px solid var(--expertise-line);
   list-style: none;
 }
 
-.door-panel__skill {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--expertise-line);
-  color: #e5e8e2;
-  font-size: clamp(0.9rem, 1.05vw, 1rem);
-  line-height: 1.38;
-  letter-spacing: -0.005em;
+.door-card__skills li {
+  position: relative;
+  padding-left: 0.68rem;
+  color: #d3d7d2;
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
-.door-panel__skill-index {
-  flex: none;
-  width: 1.2rem;
-  color: var(--door-accent, var(--brass));
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.06em;
-  opacity: 0.95;
+.door-card__skills li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: 0;
+  width: 0.24rem;
+  height: 0.24rem;
+  border-radius: 50%;
+  background: var(--door-accent);
 }
 
-.door-panel__close {
+.door-card__hint {
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--expertise-line);
+  color: var(--expertise-brass);
+  font-size: 0.54rem;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.door-card__open {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  min-height: 2.5rem;
-  margin-top: 1.3rem;
-  padding: 0.5rem 0.55rem 0.5rem 1rem;
-  border: 1px solid var(--expertise-line-strong);
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  margin-top: 0.2rem;
+  padding: 0.55rem 1rem;
+  border: 0;
   border-radius: 999px;
-  background: transparent;
-  color: var(--expertise-ink);
-  font-size: 0.72rem;
-  font-weight: 600;
+  background: var(--expertise-brass);
+  color: #17120c;
+  font-size: 0.74rem;
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease,
-    color 0.3s ease;
 }
 
-.door-panel__close svg {
-  box-sizing: content-box;
-  padding: 0.36rem;
-  border-radius: 50%;
-  background: rgba(242, 241, 235, 0.09);
+/* Inline card under the stage for phones and touch-first screens. */
+.expertise__card-slot {
+  /* Extra right margin keeps the card and its buttons clear of the fixed pull cord. */
+  margin: 0.9rem calc(var(--gutter) + 1.85rem) 0 var(--gutter);
+}
+
+.door-card--inline {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+  padding: 1.15rem 1.15rem 1.2rem;
+  background: #0b100f;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  animation: card-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.door-card--inline .door-card__title {
+  font-size: clamp(1.45rem, 6vw, 1.85rem);
+}
+
+.door-card--inline .door-card__skills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.3rem 1rem;
+  margin-top: 0.15rem;
+}
+
+.door-card--inline .door-card__skills li {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.door-card--inline .door-card__close {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.door-card--inline .door-card__hint {
+  font-size: 0.6rem;
+}
+
+.door-card--inline .door-card__open {
+  min-height: 3rem;
+  margin-top: 0.35rem;
+  padding-inline: 1.25rem;
+  font-size: 0.82rem;
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Warm light wash while the door opens and the route changes. */
+.expertise__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--flash-x, 50%) 46%,
+    rgba(255, 236, 205, 0.97) 0%,
+    rgba(240, 197, 139, 0.93) 34%,
+    rgba(84, 58, 34, 0.9) 72%,
+    rgba(12, 10, 8, 0.94) 100%
+  );
+  opacity: 0;
+  animation: flash-warm 0.72s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes flash-warm {
+  0% {
+    opacity: 0;
+  }
+  55% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (hover: hover) {
+  .door-card__close:hover {
+    border-color: rgba(242, 241, 235, 0.42);
+    background: rgba(242, 241, 235, 0.08);
+  }
+
+  .door-card__open:hover {
+    background: #e6b680;
+  }
 }
 
 /* Plain-text door index / always-available text version */
@@ -2068,10 +2180,6 @@ button {
   cursor: pointer;
 }
 
-.door-index__trigger--static {
-  cursor: default;
-}
-
 .door-index__title {
   color: var(--expertise-ink);
   font-family: var(--font-display);
@@ -2132,16 +2240,7 @@ button {
   opacity: 0.9;
 }
 
-.door-index__item.is-active .door-index__title {
-  color: #f3cb9a;
-}
-
 @media (hover: hover) {
-  .door-panel__close:hover {
-    border-color: rgba(242, 241, 235, 0.42);
-    background: rgba(242, 241, 235, 0.08);
-  }
-
   .door-index__trigger:hover .door-index__title {
     color: #f0c28e;
   }
@@ -2253,6 +2352,23 @@ button {
   background: var(--door-accent, var(--brass));
 }
 
+.door-fallback__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  margin-top: 0.95rem;
+  color: #f0c28e;
+  font-size: 0.6rem;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1px;
+}
+
 @keyframes door-spin {
   to {
     transform: rotate(360deg);
@@ -2356,30 +2472,6 @@ button {
     width: 1.1rem;
     border-radius: 999px;
     background: var(--expertise-brass);
-  }
-
-  .door-panel-slot {
-    position: relative;
-    inset: auto;
-    z-index: 3;
-    display: block;
-    margin-top: 1rem;
-    padding: 0 var(--gutter);
-    scroll-margin-top: calc(var(--nav-h) + 1rem);
-    pointer-events: auto;
-  }
-
-  .door-panel {
-    width: 100%;
-    max-height: none;
-    padding: 1.5rem 1.25rem 1.45rem;
-    background: #0b100f;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .door-panel__title {
-    font-size: clamp(1.65rem, 6.8vw, 2.1rem);
   }
 
   .door-index {
@@ -3396,7 +3488,8 @@ button {
 
   /* Keep text and cards clear of the fixed pull cord that hangs at the right edge. */
   .projects .container,
-  .journey .container {
+  .journey .container,
+  .expertise .container {
     padding-right: 3.1rem;
   }
 
@@ -3487,7 +3580,8 @@ button {
 
 @media (min-width: 981px) and (max-width: 1360px) {
   .projects .container,
-  .journey .container {
+  .journey .container,
+  .expertise .container {
     padding-right: 2.5rem;
   }
 }

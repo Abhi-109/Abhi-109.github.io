@@ -36,6 +36,8 @@ export interface ExpertiseConfig {
   hint: string
   hintCompact: string
   hintClose: string
+  cardHint: string
+  cardOpenLabel: string
   learningNote: string
   indexTitle: string
   indexNote: string
@@ -219,10 +221,12 @@ export const portfolio: PortfolioConfig = {
     titleLead: 'Magic happens',
     titleAccent: 'behind the doors.',
     intro:
-      'Four doors, one for each direction I’m building toward. Hover, select, and look inside.',
-    hint: 'Hover to inspect · Select a door to open',
-    hintCompact: 'Swipe to browse · Tap to open',
-    hintClose: 'Esc or Close to step back',
+      'Four doors, one for each direction I’m building toward. Hover to preview a door, then open it to see the skills and projects behind it.',
+    hint: 'Hover a door to preview · Click to open its page',
+    hintCompact: 'Swipe to browse · Tap a door to preview',
+    hintClose: 'Esc closes the preview',
+    cardHint: 'Click to see related projects',
+    cardOpenLabel: 'Open page',
     learningNote: 'Currently learning — skills I’m building now, not claimed expertise.',
     indexTitle: 'The doors, in plain text',
     indexNote: 'Every skill behind each door — no 3D required.',
@@ -275,7 +279,7 @@ export const portfolio: PortfolioConfig = {
         color: '#B36C35',
         side: 'right',
         learning: true,
-        skills: ['Cloud', 'Docker', 'ETL and data pipelines'],
+        skills: ['Cloud', 'Docker', 'ETL', 'Data pipelines'],
       },
     ],
   },
