@@ -142,6 +142,7 @@ export interface PortfolioConfig {
     github: string
     linkedin: string
   }
+  email: string
   pullCord: {
     clickSound: boolean
     storageKey: string
@@ -208,6 +209,7 @@ export const portfolio: PortfolioConfig = {
     github: 'https://github.com/Abhi-109',
     linkedin: 'https://www.linkedin.com/in/abhishek-s-5b16b02b2',
   },
+  email: 'abhimalnad9@gmail.com',
   pullCord: {
     clickSound: true,
     storageKey: 'as-room-theme',

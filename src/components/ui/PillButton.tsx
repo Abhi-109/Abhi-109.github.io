@@ -1,9 +1,14 @@
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion'
+import { Link } from 'react-router-dom'
+
+const MotionLink = motion.create(Link)
 
 interface PillButtonProps {
   label: string
   href?: string
+  /** Internal route for a hash-router link (for example "/#projects"). */
+  to?: string
   onClick?: () => void
   variant?: 'solid' | 'outline'
   icon: ReactNode
@@ -17,6 +22,7 @@ interface PillButtonProps {
 export function PillButton({
   label,
   href,
+  to,
   onClick,
   variant = 'solid',
   icon,
@@ -54,6 +60,23 @@ export function PillButton({
       </span>
     </>
   )
+
+  if (to && !disabled) {
+    return (
+      <MotionLink
+        className={className}
+        to={to}
+        onClick={onClick}
+        onPointerMove={handleMove}
+        onPointerLeave={resetMagnet}
+        onBlur={resetMagnet}
+        style={{ x: reduceMotion ? 0 : springX, y: reduceMotion ? 0 : springY }}
+        aria-label={ariaLabel ?? label}
+      >
+        {content}
+      </MotionLink>
+    )
+  }
 
   if (href && !disabled) {
     return (

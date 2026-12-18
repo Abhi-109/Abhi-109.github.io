@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion'
 import type { Variants } from 'framer-motion'
 import { ArrowDownRight, Download } from 'lucide-react'
@@ -30,11 +30,6 @@ export function Hero() {
   const { hero, facts } = portfolio
   const sectionRef = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
-  const [projectsAvailable, setProjectsAvailable] = useState(false)
-
-  useEffect(() => {
-    setProjectsAvailable(document.getElementById(hero.primaryCta.target) !== null)
-  }, [hero.primaryCta.target])
 
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -80,9 +75,7 @@ export function Hero() {
           <motion.div className="hero-actions" variants={copyItem}>
             <PillButton
               label={hero.primaryCta.label}
-              href={projectsAvailable ? `#${hero.primaryCta.target}` : undefined}
-              disabled={!projectsAvailable}
-              status={!projectsAvailable ? 'Soon' : undefined}
+              to={`/#${hero.primaryCta.target}`}
               icon={<ArrowDownRight size={17} strokeWidth={1.9} />}
               variant="solid"
             />

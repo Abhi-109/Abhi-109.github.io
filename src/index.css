@@ -523,6 +523,50 @@ button {
   color: var(--ink-soft);
 }
 
+#main:focus {
+  outline: none;
+}
+
+/* Temporary route placeholders while groups C and D are built. */
+.stub-page {
+  display: flex;
+  align-items: center;
+  min-height: 62svh;
+  padding-block: clamp(3rem, 9vh, 6rem);
+  background-color: var(--room);
+  color: var(--ink);
+  transition: background-color 0.65s ease, color 0.65s ease;
+}
+
+.stub-page h1 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.6rem, 6vw, 4.6rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.stub-page p {
+  max-width: 36rem;
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.stub-page a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.stub-anchor {
+  position: relative;
+  top: -6rem;
+  height: 1px;
+}
+
 /* ---------------------------------------------------------------
    Hero
    --------------------------------------------------------------- */

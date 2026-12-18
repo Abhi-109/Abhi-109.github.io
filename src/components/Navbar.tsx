@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { portfolio, socialLinks } from '../config'
 
@@ -18,6 +19,16 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   month: 'short',
   year: 'numeric',
 })
+
+/** Where each navbar entry goes. Contact turns on when its section exists (group D). */
+const ROUTES: Record<string, { to: string; isAvailable: boolean }> = {
+  home: { to: '/', isAvailable: true },
+  about: { to: '/about', isAvailable: true },
+  expertise: { to: '/#expertise', isAvailable: true },
+  projects: { to: '/#projects', isAvailable: true },
+  journey: { to: '/about#journey', isAvailable: true },
+  contact: { to: '/about#contact', isAvailable: false },
+}
 
 function useLiveClock() {
   const [now, setNow] = useState(() => new Date())
@@ -69,16 +80,12 @@ function LiveClock() {
 
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [available, setAvailable] = useState<Record<string, boolean>>({ home: true })
   const reduceMotion = useReducedMotion()
+  const location = useLocation()
 
   useEffect(() => {
-    const next: Record<string, boolean> = {}
-    for (const item of portfolio.navigation) {
-      next[item.id] = item.id === 'home' || document.getElementById(item.id) !== null
-    }
-    setAvailable(next)
-  }, [])
+    setMenuOpen(false)
+  }, [location.key])
 
   useEffect(() => {
     if (!menuOpen) return
@@ -98,49 +105,56 @@ export function Navbar() {
     return () => desktop.removeEventListener('change', onChange)
   }, [])
 
+  const isCurrent = (id: string) =>
+    (id === 'home' && location.pathname === '/') ||
+    (id === 'about' && location.pathname === '/about')
+
   const sectionLinks = portfolio.navigation.map((item) => ({
     ...item,
-    href: `#${item.id}`,
-    external: false,
-    isAvailable: available[item.id] ?? item.id === 'home',
+    ...ROUTES[item.id],
   }))
   const externalLinks = socialLinks.map((link) => ({
     id: link.label.toLowerCase(),
     label: link.label,
     href: link.url,
-    external: true,
-    isAvailable: true,
   }))
-  const allLinks = [...sectionLinks, ...externalLinks]
 
   return (
     <>
       <header className="site-header">
         <div className="container nav-inner">
-          <a className="brand" href="#home" aria-label={`${portfolio.name} — home`}>
+          <Link className="brand" to="/" aria-label={`${portfolio.name} — home`}>
             {portfolio.initials}
             <span className="brand-dot" aria-hidden="true" />
-          </a>
+          </Link>
 
           <nav className="nav-links" aria-label="Primary">
-            {allLinks.map((link) => (
+            {sectionLinks.map((link) =>
+              link.isAvailable ? (
+                <Link
+                  key={link.id}
+                  className="nav-link"
+                  to={link.to}
+                  aria-current={isCurrent(link.id) ? 'page' : undefined}
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <span key={link.id} className="nav-link" aria-disabled="true" title="Coming soon">
+                  {link.label}
+                </span>
+              ),
+            )}
+            {externalLinks.map((link) => (
               <a
                 key={link.id}
                 className="nav-link"
                 href={link.href}
-                aria-current={link.id === 'home' ? 'page' : undefined}
-                aria-disabled={!link.isAvailable ? 'true' : undefined}
-                tabIndex={link.isAvailable ? undefined : -1}
-                title={!link.isAvailable ? 'Coming soon' : undefined}
-                onClick={(event) => {
-                  if (!link.isAvailable) event.preventDefault()
-                }}
-                {...(link.external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
+                target="_blank"
+                rel="noreferrer noopener"
               >
                 {link.label}
-                {link.external ? (
-                  <ArrowUpRight className="nav-link__arrow" size={12} strokeWidth={2} aria-hidden="true" />
-                ) : null}
+                <ArrowUpRight className="nav-link__arrow" size={12} strokeWidth={2} aria-hidden="true" />
               </a>
             ))}
           </nav>
@@ -173,28 +187,36 @@ export function Navbar() {
           >
             <nav aria-label="Mobile">
               <ul className="mobile-menu__links">
-                {allLinks.map((link) => (
+                {sectionLinks.map((link) => (
+                  <li key={link.id}>
+                    {link.isAvailable ? (
+                      <Link
+                        className="mobile-link"
+                        to={link.to}
+                        aria-current={isCurrent(link.id) ? 'page' : undefined}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        <span>{link.label}</span>
+                      </Link>
+                    ) : (
+                      <span className="mobile-link" aria-disabled="true">
+                        <span>{link.label}</span>
+                        <span className="mobile-link__soon">Soon</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {externalLinks.map((link) => (
                   <li key={link.id}>
                     <a
                       className="mobile-link"
                       href={link.href}
-                      aria-current={link.id === 'home' ? 'page' : undefined}
-                      aria-disabled={!link.isAvailable ? 'true' : undefined}
-                      onClick={(event) => {
-                        if (!link.isAvailable) {
-                          event.preventDefault()
-                          return
-                        }
-                        setMenuOpen(false)
-                      }}
-                      {...(link.external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      onClick={() => setMenuOpen(false)}
                     >
                       <span>{link.label}</span>
-                      {link.external ? (
-                        <ArrowUpRight size={20} strokeWidth={1.6} aria-hidden="true" />
-                      ) : !link.isAvailable ? (
-                        <span className="mobile-link__soon">Soon</span>
-                      ) : null}
+                      <ArrowUpRight size={20} strokeWidth={1.6} aria-hidden="true" />
                     </a>
                   </li>
                 ))}
