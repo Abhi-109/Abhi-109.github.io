@@ -20,14 +20,14 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 })
 
-/** Where each navbar entry goes. Contact turns on when its section exists (group D). */
+/** Where each navbar entry goes. Contact lives in the bottom section of the About page. */
 const ROUTES: Record<string, { to: string; isAvailable: boolean }> = {
   home: { to: '/', isAvailable: true },
   about: { to: '/about', isAvailable: true },
   expertise: { to: '/#expertise', isAvailable: true },
   projects: { to: '/#projects', isAvailable: true },
   journey: { to: '/about#journey', isAvailable: true },
-  contact: { to: '/about#contact', isAvailable: false },
+  contact: { to: '/about#contact', isAvailable: true },
 }
 
 function useLiveClock() {

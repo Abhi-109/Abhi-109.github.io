@@ -107,6 +107,32 @@ export interface JourneyConfig {
   chapters: readonly JourneyChapter[]
 }
 
+export interface EducationEntry {
+  id: string
+  period: string
+  qualification: string
+  place: string
+  detail: string
+  accent: string
+}
+
+export interface AboutConfig {
+  eyebrow: string
+  titleLead: string
+  titleAccent: string
+  teaserTitleLead: string
+  teaserTitleAccent: string
+  teaserCta: string
+  educationEyebrow: string
+  educationTitleLead: string
+  educationTitleAccent: string
+  education: readonly EducationEntry[]
+  contactEyebrow: string
+  contactTitleLead: string
+  contactTitleAccent: string
+  contactIntro: string
+}
+
 export interface PortfolioConfig {
   name: string
   shortName: string
@@ -154,6 +180,7 @@ export interface PortfolioConfig {
   expertise: ExpertiseConfig
   projects: ProjectsConfig
   journey: JourneyConfig
+  about: AboutConfig
 }
 
 export const portfolio: PortfolioConfig = {
@@ -500,6 +527,41 @@ export const portfolio: PortfolioConfig = {
         current: true,
       },
     ],
+  },
+  about: {
+    eyebrow: 'About / Beyond the doors',
+    titleLead: 'The person',
+    titleAccent: 'behind the doors.',
+    teaserTitleLead: 'Curious about data.',
+    teaserTitleAccent: 'Building in the open.',
+    teaserCta: 'More about me',
+    educationEyebrow: 'Education / Where I study',
+    educationTitleLead: 'Where I study,',
+    educationTitleAccent: 'and what I finished.',
+    education: [
+      {
+        id: 'mca',
+        period: 'Now',
+        qualification: 'MCA · AI & Data Science',
+        place: 'Bangalore, India',
+        detail:
+          'Studying for my MCA with a focus on AI and Data Science. Looking for a data internship or entry-level role where I can keep learning and contributing.',
+        accent: '#D49B61',
+      },
+      {
+        id: 'bca',
+        period: '2023 – 2026',
+        qualification: 'BCA · Data Science and Big Data Analytics',
+        place: 'Yenepoya Institute of Arts, Science, Commerce & Management, Mangalore',
+        detail: 'Completed in 2026 with a 9.45 / 10 CGPA.',
+        accent: '#356B8A',
+      },
+    ],
+    contactEyebrow: 'Contact / Say hello',
+    contactTitleLead: 'Have a role, a project',
+    contactTitleAccent: 'or a question?',
+    contactIntro:
+      'Email is the best way to reach me. I am open to data internships and entry-level roles.',
   },
 }
 
