@@ -2,16 +2,18 @@ import { Hero } from '../components/Hero'
 import { ExpertiseSection } from '../components/ExpertiseSection'
 import { ProjectsSection } from '../components/ProjectsSection'
 import { AboutTeaser } from '../components/AboutTeaser'
+import type { RoomTheme } from '../hooks/useRoomTheme'
 
 interface HomePageProps {
-  dark: boolean
+  theme: RoomTheme
+  onToggleTheme: () => void
 }
 
-export function HomePage({ dark }: HomePageProps) {
+export function HomePage({ theme, onToggleTheme }: HomePageProps) {
   return (
     <>
-      <Hero />
-      <ExpertiseSection dark={dark} />
+      <Hero theme={theme} onToggleTheme={onToggleTheme} />
+      <ExpertiseSection dark={theme === 'dark'} />
       <ProjectsSection />
       <AboutTeaser />
     </>

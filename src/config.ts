@@ -21,6 +21,8 @@ export interface ExpertiseDoor {
   title: string
   /** Short uppercase text engraved on the brass nameplate. */
   plate: string
+  /** Short label used for the door in the main navigation. Defaults to the title. */
+  navLabel?: string
   color: string
   /** Which side of the row the door sits on. Its text panel opens on the opposite side. */
   side: DoorSide
@@ -196,9 +198,9 @@ export const portfolio: PortfolioConfig = {
   navigation: [
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About' },
-    { id: 'expertise', label: 'Expertise' },
+    { id: 'doors', label: 'Doors' },
     { id: 'projects', label: 'Projects' },
-    { id: 'journey', label: 'Journey' },
+    { id: 'story', label: 'My story' },
     { id: 'contact', label: 'Contact' },
   ],
   hero: {
@@ -310,6 +312,7 @@ export const portfolio: PortfolioConfig = {
       {
         id: 'currently-learning',
         title: 'Currently Learning',
+        navLabel: 'Learning',
         plate: 'CURRENTLY LEARNING',
         color: '#B36C35',
         side: 'right',

@@ -5,7 +5,9 @@ import { ArrowDownRight, Download } from 'lucide-react'
 import { portfolio } from '../config'
 import { AnimatedRole } from './AnimatedRole'
 import { Portrait } from './Portrait'
+import { ThemeToggle } from './ThemeToggle'
 import { PillButton } from './ui/PillButton'
+import type { RoomTheme } from '../hooks/useRoomTheme'
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const
 
@@ -26,7 +28,12 @@ const copyItem: Variants = {
   },
 }
 
-export function Hero() {
+interface HeroProps {
+  theme: RoomTheme
+  onToggleTheme: () => void
+}
+
+export function Hero({ theme, onToggleTheme }: HeroProps) {
   const { hero, facts } = portfolio
   const sectionRef = useRef<HTMLElement>(null)
   const reduceMotion = useReducedMotion()
@@ -87,6 +94,7 @@ export function Hero() {
               icon={<Download size={16} strokeWidth={1.9} />}
               variant="outline"
             />
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
           </motion.div>
         </motion.div>
 

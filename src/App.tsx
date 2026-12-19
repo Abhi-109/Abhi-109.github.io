@@ -32,7 +32,10 @@ export default function App() {
       <Navbar />
       <main id="main" tabIndex={-1}>
         <Routes>
-          <Route path="/" element={<HomePage dark={theme === 'dark'} />} />
+          <Route
+            path="/"
+            element={<HomePage theme={theme} onToggleTheme={toggleTheme} />}
+          />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/expertise/:slug" element={<ExpertiseDetailPage />} />
           <Route path="/projects/:id" element={<ProjectPage />} />

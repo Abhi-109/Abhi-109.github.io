@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowUpRight, Menu, X } from 'lucide-react'
@@ -20,15 +21,51 @@ const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
 })
 
-/** Where each navbar entry goes. Contact lives in the bottom section of the About page. */
-const ROUTES: Record<string, { to: string; isAvailable: boolean }> = {
-  home: { to: '/', isAvailable: true },
-  about: { to: '/about', isAvailable: true },
-  expertise: { to: '/#expertise', isAvailable: true },
-  projects: { to: '/#projects', isAvailable: true },
-  journey: { to: '/about#journey', isAvailable: true },
-  contact: { to: '/about#contact', isAvailable: true },
+/** Where each top-level navigation entry goes. The four doors expand from `doors`. */
+const ROUTES: Record<string, string> = {
+  home: '/',
+  about: '/about',
+  projects: '/#projects',
+  // My story currently sits at the end of the About page. It moves to the home page in group 4.
+  story: '/about#journey',
+  contact: '/about#contact',
 }
+
+interface NavLinkItem {
+  id: string
+  label: string
+  to: string
+  swatch?: string
+}
+
+type NavEntry =
+  | { kind: 'link'; item: NavLinkItem }
+  | { kind: 'doors'; id: string; label: string; items: NavLinkItem[] }
+
+const NAV_ENTRIES: NavEntry[] = portfolio.navigation.map((entry) => {
+  if (entry.id === 'doors') {
+    return {
+      kind: 'doors',
+      id: entry.id,
+      label: entry.label,
+      items: portfolio.expertise.doors.map((door) => ({
+        id: `door-${door.id}`,
+        label: door.navLabel ?? door.title,
+        to: `/expertise/${door.id}`,
+        swatch: door.color,
+      })),
+    }
+  }
+  return {
+    kind: 'link',
+    item: { id: entry.id, label: entry.label, to: ROUTES[entry.id] ?? '/' },
+  }
+})
+
+/** Every link in display order: Home, About, the four doors, Projects, My story, Contact. */
+const NAV_LINKS: NavLinkItem[] = NAV_ENTRIES.flatMap((entry) =>
+  entry.kind === 'doors' ? entry.items : [entry.item],
+)
 
 function useLiveClock() {
   const [now, setNow] = useState(() => new Date())
@@ -78,10 +115,22 @@ function LiveClock() {
   )
 }
 
+function DoorSwatch({ color }: { color?: string }) {
+  if (!color) return null
+  return (
+    <span
+      className="nav-link__swatch"
+      style={{ '--swatch': color } as CSSProperties}
+      aria-hidden="true"
+    />
+  )
+}
+
 export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const reduceMotion = useReducedMotion()
   const location = useLocation()
+  const { pathname, hash } = location
 
   useEffect(() => {
     setMenuOpen(false)
@@ -97,7 +146,7 @@ export function Navbar() {
   }, [menuOpen])
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 1061px)')
+    const desktop = window.matchMedia('(min-width: 1181px)')
     const onChange = (event: MediaQueryListEvent) => {
       if (event.matches) setMenuOpen(false)
     }
@@ -105,16 +154,20 @@ export function Navbar() {
     return () => desktop.removeEventListener('change', onChange)
   }, [])
 
-  const isCurrent = (id: string) =>
-    (id === 'home' && location.pathname === '/') ||
-    (id === 'about' && location.pathname === '/about') ||
-    (id === 'expertise' && location.pathname.startsWith('/expertise/')) ||
-    (id === 'projects' && location.pathname.startsWith('/projects/'))
+  const isCurrent = (id: string) => {
+    if (id === 'home') return pathname === '/' && hash !== '#projects' && hash !== '#story'
+    if (id === 'about') return pathname === '/about' && hash !== '#contact' && hash !== '#journey'
+    if (id === 'contact') return pathname === '/about' && hash === '#contact'
+    if (id === 'projects') {
+      return pathname.startsWith('/projects/') || (pathname === '/' && hash === '#projects')
+    }
+    if (id === 'story') {
+      return pathname === '/about' ? hash === '#journey' : pathname === '/' && hash === '#story'
+    }
+    if (id.startsWith('door-')) return pathname === `/expertise/${id.slice('door-'.length)}`
+    return false
+  }
 
-  const sectionLinks = portfolio.navigation.map((item) => ({
-    ...item,
-    ...ROUTES[item.id],
-  }))
   const externalLinks = socialLinks.map((link) => ({
     id: link.label.toLowerCase(),
     label: link.label,
@@ -131,33 +184,16 @@ export function Navbar() {
           </Link>
 
           <nav className="nav-links" aria-label="Primary">
-            {sectionLinks.map((link) =>
-              link.isAvailable ? (
-                <Link
-                  key={link.id}
-                  className="nav-link"
-                  to={link.to}
-                  aria-current={isCurrent(link.id) ? 'page' : undefined}
-                >
-                  {link.label}
-                </Link>
-              ) : (
-                <span key={link.id} className="nav-link" aria-disabled="true" title="Coming soon">
-                  {link.label}
-                </span>
-              ),
-            )}
-            {externalLinks.map((link) => (
-              <a
+            {NAV_LINKS.map((link) => (
+              <Link
                 key={link.id}
                 className="nav-link"
-                href={link.href}
-                target="_blank"
-                rel="noreferrer noopener"
+                to={link.to}
+                aria-current={isCurrent(link.id) ? 'page' : undefined}
               >
+                <DoorSwatch color={link.swatch} />
                 {link.label}
-                <ArrowUpRight className="nav-link__arrow" size={12} strokeWidth={2} aria-hidden="true" />
-              </a>
+              </Link>
             ))}
           </nav>
 
@@ -189,29 +225,43 @@ export function Navbar() {
           >
             <nav aria-label="Mobile">
               <ul className="mobile-menu__links">
-                {sectionLinks.map((link) => (
-                  <li key={link.id}>
-                    {link.isAvailable ? (
+                {NAV_ENTRIES.map((entry) =>
+                  entry.kind === 'doors' ? (
+                    <li key={entry.id} className="mobile-menu__group">
+                      <span className="mobile-menu__group-title">{entry.label}</span>
+                      <ul className="mobile-doors">
+                        {entry.items.map((item) => (
+                          <li key={item.id}>
+                            <Link
+                              className="mobile-link mobile-link--door"
+                              to={item.to}
+                              aria-current={isCurrent(item.id) ? 'page' : undefined}
+                              onClick={() => setMenuOpen(false)}
+                            >
+                              <DoorSwatch color={item.swatch} />
+                              <span>{item.label}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ) : (
+                    <li key={entry.item.id}>
                       <Link
                         className="mobile-link"
-                        to={link.to}
-                        aria-current={isCurrent(link.id) ? 'page' : undefined}
+                        to={entry.item.to}
+                        aria-current={isCurrent(entry.item.id) ? 'page' : undefined}
                         onClick={() => setMenuOpen(false)}
                       >
-                        <span>{link.label}</span>
+                        <span>{entry.item.label}</span>
                       </Link>
-                    ) : (
-                      <span className="mobile-link" aria-disabled="true">
-                        <span>{link.label}</span>
-                        <span className="mobile-link__soon">Soon</span>
-                      </span>
-                    )}
-                  </li>
-                ))}
+                    </li>
+                  ),
+                )}
                 {externalLinks.map((link) => (
                   <li key={link.id}>
                     <a
-                      className="mobile-link"
+                      className="mobile-link mobile-link--external"
                       href={link.href}
                       target="_blank"
                       rel="noreferrer noopener"
