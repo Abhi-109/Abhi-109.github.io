@@ -43,10 +43,21 @@ interface InteractiveDoorProps {
   ribSpecs: readonly RibSpec[]
 }
 
-function makeLabelTexture(text: string) {
+interface LabelGlyph {
+  char: string
+  cap: boolean
+  space: boolean
+}
+
+/**
+ * Engraved nameplate lettering in small caps: the first letter of each word keeps full
+ * height and the rest of the word is set in smaller capitals. Dark fill over a warm
+ * lower-right highlight reads as cut brass.
+ */
+function makeLabelTexture(title: string) {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
-  canvas.height = 128
+  canvas.height = 160
   const context = canvas.getContext('2d')
   if (!context) return null
 
@@ -55,46 +66,88 @@ function makeLabelTexture(text: string) {
   context.textAlign = 'left'
 
   const fontFamily = '"Manrope Variable", "Manrope", Arial, sans-serif'
-  const characters = [...text]
-  let fontSize = 66
-  let spacing = 4
+  const SMALL_CAP_SCALE = 0.76
+  const TRACKING = 0.075
 
-  const measure = (size: number, gap: number) => {
-    context.font = `800 ${size}px ${fontFamily}`
-    return (
-      characters.reduce((total, character) => total + context.measureText(character).width, 0) +
-      gap * (characters.length - 1)
-    )
+  let atWordStart = true
+  const glyphs: LabelGlyph[] = [...title].map((character) => {
+    if (character === ' ') {
+      atWordStart = true
+      return { char: ' ', cap: false, space: true }
+    }
+    const cap = atWordStart
+    atWordStart = false
+    return { char: cap ? character : character.toUpperCase(), cap, space: false }
+  })
+
+  const measure = (size: number) => {
+    const smallSize = Math.round(size * SMALL_CAP_SCALE)
+    let total = 0
+    for (const glyph of glyphs) {
+      if (glyph.space) {
+        total += size * 0.44
+        continue
+      }
+      context.font = `800 ${glyph.cap ? size : smallSize}px ${fontFamily}`
+      total += context.measureText(glyph.char).width + size * TRACKING
+    }
+    return total - size * TRACKING
   }
 
-  while (measure(fontSize, spacing) > 916 && fontSize > 30) {
-    fontSize -= 2
-    spacing = Math.max(2, spacing - 0.16)
-  }
+  const maxWidth = 920
+  let capSize = 92
+  while (measure(capSize) > maxWidth && capSize > 34) capSize -= 2
+  const smallSize = Math.round(capSize * SMALL_CAP_SCALE)
 
-  const totalWidth = measure(fontSize, spacing)
-  let cursorX = (canvas.width - totalWidth) / 2
-  const centerY = canvas.height / 2 + 1
+  const totalWidth = measure(capSize)
+  const cursorX = (canvas.width - totalWidth) / 2
+  const centerY = canvas.height / 2 + 2
 
-  context.font = `800 ${fontSize}px ${fontFamily}`
+  const passes = [
+    { offsetX: 1.7, offsetY: 2.3, fill: 'rgba(255, 246, 218, 0.68)' },
+    { offsetX: 0, offsetY: 0, fill: '#1a1108' },
+  ] as const
 
-  // A light lower edge under the dark lettering reads as an engraved stroke.
-  context.fillStyle = 'rgba(255, 236, 198, 0.42)'
-  let shadowX = cursorX
-  for (const character of characters) {
-    context.fillText(character, shadowX, centerY + 1.8)
-    shadowX += context.measureText(character).width + spacing
-  }
-
-  context.fillStyle = '#1c140c'
-  for (const character of characters) {
-    context.fillText(character, cursorX, centerY)
-    cursorX += context.measureText(character).width + spacing
+  for (const pass of passes) {
+    let x = cursorX
+    for (const glyph of glyphs) {
+      if (glyph.space) {
+        x += capSize * 0.44
+        continue
+      }
+      const fontSize = glyph.cap ? capSize : smallSize
+      context.font = `800 ${fontSize}px ${fontFamily}`
+      context.fillStyle = pass.fill
+      context.fillText(glyph.char, x + pass.offsetX, centerY + pass.offsetY)
+      x += context.measureText(glyph.char).width + capSize * TRACKING
+    }
   }
 
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
+  texture.needsUpdate = true
+  return texture
+}
+
+/** Round warm glow used for the soft pool of light on the floor under each door. */
+function makeRadialGlowTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 256
+  canvas.height = 256
+  const context = canvas.getContext('2d')
+  if (!context) return null
+
+  const gradient = context.createRadialGradient(128, 128, 4, 128, 128, 128)
+  gradient.addColorStop(0, 'rgba(255, 199, 128, 0.85)')
+  gradient.addColorStop(0.36, 'rgba(231, 163, 99, 0.42)')
+  gradient.addColorStop(0.7, 'rgba(212, 155, 97, 0.12)')
+  gradient.addColorStop(1, 'rgba(212, 155, 97, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 256, 256)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
   texture.needsUpdate = true
   return texture
 }
@@ -128,8 +181,8 @@ function createMaterials(door: ExpertiseDoor) {
   const frameColor = new THREE.Color('#28322e')
   const interiorColor = new THREE.Color('#7a5a41')
   const backColor = new THREE.Color('#8a6446')
-  const brassColor = new THREE.Color('#c9a977')
-  const plateColor = new THREE.Color('#b99762')
+  const brassColor = new THREE.Color('#e7bf7c')
+  const plateColor = new THREE.Color('#ddb672')
 
   const paint = new THREE.MeshStandardMaterial({
     color: paintColor.clone(),
@@ -171,20 +224,24 @@ function createMaterials(door: ExpertiseDoor) {
 
   const brass = new THREE.MeshStandardMaterial({
     color: brassColor.clone(),
-    roughness: 0.27,
-    metalness: 0.92,
-    envMapIntensity: 1.2,
+    roughness: 0.2,
+    metalness: 0.95,
+    envMapIntensity: 1.8,
   })
 
+  // A brighter brass plate with a small self-lit floor so the name never disappears
+  // in the darker corners of the room.
   const plate = new THREE.MeshStandardMaterial({
     color: plateColor.clone(),
-    roughness: 0.36,
+    roughness: 0.24,
     metalness: 0.84,
-    envMapIntensity: 1.05,
+    envMapIntensity: 1.55,
+    emissive: new THREE.Color('#8a5f2a'),
+    emissiveIntensity: 0.42,
   })
 
   const label = new THREE.MeshBasicMaterial({
-    map: makeLabelTexture(door.plate),
+    map: makeLabelTexture(door.title),
     transparent: true,
     depthWrite: false,
     toneMapped: false,
@@ -214,6 +271,15 @@ function createMaterials(door: ExpertiseDoor) {
     metalness: 0.04,
   })
 
+  const floorGlow = new THREE.MeshBasicMaterial({
+    map: makeRadialGlowTexture(),
+    transparent: true,
+    depthWrite: false,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  })
+
   const base = {
     paint: paintColor,
     rib: ribColor,
@@ -229,11 +295,26 @@ function createMaterials(door: ExpertiseDoor) {
     paint: 0.55,
     rib: 0.72,
     frame: 0.38,
-    brass: 1.2,
-    plate: 1.05,
+    brass: 1.8,
+    plate: 1.55,
   }
 
-  return { paint, rib, frame, interior, backPanel, brass, plate, label, glow, spill, floor, base, env }
+  return {
+    paint,
+    rib,
+    frame,
+    interior,
+    backPanel,
+    brass,
+    plate,
+    label,
+    glow,
+    spill,
+    floor,
+    floorGlow,
+    base,
+    env,
+  }
 }
 
 type DoorMaterials = ReturnType<typeof createMaterials>
@@ -267,7 +348,16 @@ export function InteractiveDoor({
     [],
   )
 
-  const motionRef = useRef({ open: 0, dim: 1, light: 0.34, spill: 0, glow: 0.16, handle: 0, emissive: 0.32 })
+  const motionRef = useRef({
+    open: 0,
+    dim: 1,
+    light: 0.34,
+    spill: 0,
+    glow: 0.16,
+    handle: 0,
+    emissive: 0.32,
+    floorGlow: 0.42,
+  })
 
   useEffect(() => {
     return () => {
@@ -290,13 +380,14 @@ export function InteractiveDoor({
     const dimLambda = reduceMotion ? 50 : 7
 
     const openTarget = opening ? OPEN_ANGLE : previewed ? AJAR_ANGLE : 0
-    const openLambda = reduceMotion ? 80 : opening ? 3.4 : previewed ? 9 : 7.5
+    const openLambda = reduceMotion ? 80 : opening ? 4.4 : previewed ? 9 : 7.5
 
     const lightTarget = opening ? 8 : previewed ? 3 : 0.34
     const spillTarget = opening ? 0.9 : previewed ? 0.55 : 0
     const glowTarget = opening ? 0.95 : previewed ? 0.62 : 0.16
     const emissiveTarget = opening ? 2.4 : previewed ? 1.3 : 0.32
     const handleTarget = opening ? 0.55 : previewed ? 0.13 : 0
+    const floorGlowTarget = opening ? 1 : previewed ? 0.78 : 0.42
     const softLambda = reduceMotion ? 50 : 6.5
 
     motion.open = THREE.MathUtils.damp(motion.open, openTarget, openLambda, dt)
@@ -305,6 +396,7 @@ export function InteractiveDoor({
     motion.spill = THREE.MathUtils.damp(motion.spill, spillTarget, softLambda, dt)
     motion.glow = THREE.MathUtils.damp(motion.glow, glowTarget, softLambda, dt)
     motion.emissive = THREE.MathUtils.damp(motion.emissive, emissiveTarget, softLambda, dt)
+    motion.floorGlow = THREE.MathUtils.damp(motion.floorGlow, floorGlowTarget, softLambda, dt)
     motion.handle = THREE.MathUtils.damp(motion.handle, handleTarget, reduceMotion ? 50 : 11, dt)
 
     if (leafGroupRef.current) leafGroupRef.current.rotation.y = motion.open
@@ -327,9 +419,11 @@ export function InteractiveDoor({
     materials.plate.envMapIntensity = materials.env.plate * dim
 
     materials.backPanel.emissiveIntensity = motion.emissive
-    materials.label.opacity = 0.25 + 0.75 * dim
+    materials.plate.emissiveIntensity = 0.42 * dim
+    materials.label.opacity = 0.35 + 0.65 * dim
     materials.glow.opacity = motion.glow * dim
     materials.spill.opacity = motion.spill * dim
+    materials.floorGlow.opacity = motion.floorGlow * dim
 
     if (lightRef.current) {
       lightRef.current.intensity = (dark ? motion.light * 1.15 : motion.light) * dim
@@ -402,47 +496,47 @@ export function InteractiveDoor({
           </mesh>
         ))}
 
-        {/* Brass nameplate */}
+        {/* Brass nameplate, wider and brighter so the engraved title reads from the room */}
         <group position={[LEAF_WIDTH / 2, PLATE_Y, 0]}>
-          <mesh material={materials.plate} position={[0, 0, LEAF_DEPTH + 0.034]} castShadow>
-            <boxGeometry args={[0.7, 0.132, 0.018]} />
+          <mesh material={materials.plate} position={[0, 0, LEAF_DEPTH + 0.036]} castShadow>
+            <boxGeometry args={[0.84, 0.17, 0.022]} />
           </mesh>
-          <mesh material={materials.label} position={[0, 0, LEAF_DEPTH + 0.0445]}>
-            <planeGeometry args={[0.655, 0.114]} />
+          <mesh material={materials.label} position={[0, 0, LEAF_DEPTH + 0.0485]}>
+            <planeGeometry args={[0.8, 0.125]} />
           </mesh>
-          {[-0.312, 0.312].map((rivetX) => (
+          {[-0.385, 0.385].map((rivetX) => (
             <mesh
               key={rivetX}
               material={materials.brass}
-              position={[rivetX, 0, LEAF_DEPTH + 0.045]}
+              position={[rivetX, 0, LEAF_DEPTH + 0.049]}
               rotation={[Math.PI / 2, 0, 0]}
             >
-              <cylinderGeometry args={[0.007, 0.007, 0.006, 10]} />
+              <cylinderGeometry args={[0.008, 0.008, 0.007, 12]} />
             </mesh>
           ))}
         </group>
 
-        {/* Rosette stays fixed while the slim lever turns */}
+        {/* Rosette stays fixed while the larger brass lever turns */}
         <mesh
           material={materials.brass}
-          position={[HANDLE_X, HANDLE_Y, LEAF_DEPTH + 0.024]}
+          position={[HANDLE_X, HANDLE_Y, LEAF_DEPTH + 0.03]}
           rotation={[Math.PI / 2, 0, 0]}
           castShadow
         >
-          <cylinderGeometry args={[0.035, 0.038, 0.028, 20]} />
+          <cylinderGeometry args={[0.052, 0.058, 0.038, 28]} />
         </mesh>
 
-        <group ref={handleRef} position={[HANDLE_X, HANDLE_Y, LEAF_DEPTH + 0.062]}>
+        <group ref={handleRef} position={[HANDLE_X, HANDLE_Y, LEAF_DEPTH + 0.082]}>
           <mesh material={materials.brass} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.013, 0.013, 0.04, 12]} />
+            <cylinderGeometry args={[0.018, 0.02, 0.06, 16]} />
           </mesh>
           <mesh
             material={materials.brass}
-            position={[-0.074, 0, 0]}
+            position={[-0.1, 0, 0]}
             rotation={[0, 0, Math.PI / 2]}
             castShadow
           >
-            <capsuleGeometry args={[0.0115, 0.145, 5, 12]} />
+            <capsuleGeometry args={[0.0175, 0.2, 6, 16]} />
           </mesh>
         </group>
       </group>
@@ -460,6 +554,15 @@ export function InteractiveDoor({
         receiveShadow
       >
         <planeGeometry args={[DOOR_WIDTH + 0.5, 0.72]} />
+      </mesh>
+
+      {/* Soft warm pool of light on the floor in front of the door. */}
+      <mesh
+        material={materials.floorGlow}
+        position={[0, FLOOR_Y + 0.014, 0.72]}
+        rotation={[-Math.PI / 2, 0, 0]}
+      >
+        <planeGeometry args={[2.3, 1.35]} />
       </mesh>
     </group>
   )

@@ -19,6 +19,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { portfolio } from '../config'
 import type { ExpertiseDoor } from '../config'
+import { hideWarmVeil, showWarmVeil } from '../lib/warmVeil'
 
 const DoorScene = lazy(() => import('./doors/DoorScene'))
 
@@ -28,7 +29,10 @@ function preloadDoorScene() {
 }
 
 const SWIPE_THRESHOLD = 38
-const OPEN_DELAY_MS = 760
+/** Camera dolly and leaf swing, then a warm veil fades in, the route changes and the veil fades out. */
+const DOLLY_MS = 660
+const VEIL_FADE_IN_MS = 100
+const VEIL_FADE_OUT_MS = 260
 
 interface ExpertiseSectionProps {
   dark: boolean
@@ -218,7 +222,6 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
   const [focusIndex, setFocusIndex] = useState<number | null>(null)
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null)
   const [openingIndex, setOpeningIndex] = useState<number | null>(null)
-  const [flashX, setFlashX] = useState(50)
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
@@ -254,17 +257,6 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
       if (!door) return
       openingRef.current = true
 
-      const stage = stageRef.current
-      const hit = hitRefs.current[index]
-      if (stage && hit) {
-        const stageRect = stage.getBoundingClientRect()
-        const hitRect = hit.getBoundingClientRect()
-        if (stageRect.width > 0) {
-          const percent = ((hitRect.left + hitRect.width / 2 - stageRect.left) / stageRect.width) * 100
-          setFlashX(Math.max(8, Math.min(92, percent)))
-        }
-      }
-
       setOpeningIndex(index)
       setHoverIndex(null)
       setFocusIndex(null)
@@ -274,16 +266,35 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
     [doors],
   )
 
-  // Let the camera move and the leaf swing, then route to the door page.
+  // Dolly in and swing the leaf, fade a warm veil in, route to the door page, fade the veil out.
+  // Reduced motion skips the camera move and the veil, and goes straight to the page.
   useEffect(() => {
     if (openingIndex === null) return
     const door = doors[openingIndex]
     if (!door) return
-    const timer = window.setTimeout(
-      () => navigate(`/expertise/${door.id}`),
-      reduceMotion ? 0 : OPEN_DELAY_MS,
-    )
-    return () => window.clearTimeout(timer)
+
+    if (reduceMotion) {
+      navigate(`/expertise/${door.id}`)
+      return
+    }
+
+    let veilShown = false
+    let navigated = false
+    const veilTimer = window.setTimeout(() => {
+      veilShown = true
+      showWarmVeil(VEIL_FADE_IN_MS)
+    }, DOLLY_MS)
+    const goTimer = window.setTimeout(() => {
+      navigated = true
+      navigate(`/expertise/${door.id}`)
+      hideWarmVeil(VEIL_FADE_OUT_MS)
+    }, DOLLY_MS + VEIL_FADE_IN_MS)
+
+    return () => {
+      window.clearTimeout(veilTimer)
+      window.clearTimeout(goTimer)
+      if (veilShown && !navigated) hideWarmVeil(120)
+    }
   }, [doors, navigate, openingIndex, reduceMotion])
 
   const dismissPreview = useCallback(() => {
@@ -591,14 +602,6 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
                 <ChevronRight size={16} strokeWidth={1.9} aria-hidden="true" />
               </button>
             </div>
-          ) : null}
-
-          {openingIndex !== null && !reduceMotion ? (
-            <span
-              className="expertise__flash"
-              style={{ '--flash-x': `${flashX}%` } as CSSProperties}
-              aria-hidden="true"
-            />
           ) : null}
 
           <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">

@@ -20,8 +20,10 @@ import {
   doorHomeX,
 } from './geometry'
 
-const DESKTOP_CAMERA = { y: 0.34, z: 6.4, lookY: 0.13 }
-const COMPACT_CAMERA = { y: 0.26, z: 5.75, lookY: 0.1 }
+// The look target sits a little below the door centre so the floor in front of the
+// doors (and its warm glow) stays in view.
+const DESKTOP_CAMERA = { y: 0.36, z: 6.4, lookY: -0.06 }
+const COMPACT_CAMERA = { y: 0.28, z: 5.75, lookY: -0.02 }
 
 export interface DoorSceneProps {
   doors: readonly ExpertiseDoor[]
@@ -150,10 +152,12 @@ function CameraRig({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 24)
 
-    if (opening && openingX !== null) {
-      // Move toward the chosen door before the page changes.
-      desiredPosition.set(openingX, 0.3, compact ? 3.9 : 3.5)
-      desiredLook.set(openingX, 0.1, 0)
+    const openingMove = opening && openingX !== null && !reduceMotion
+
+    if (openingMove && openingX !== null) {
+      // Dolly in until the door fills the stage, keeping the handle in view.
+      desiredPosition.set(openingX, 0.2, compact ? 2.7 : 2.3)
+      desiredLook.set(openingX, -0.04, 0)
     } else if (compact) {
       desiredPosition.set(compactX, COMPACT_CAMERA.y, hasPreview && !reduceMotion ? 5.5 : COMPACT_CAMERA.z)
       desiredLook.set(compactX, COMPACT_CAMERA.lookY, 0)
@@ -167,8 +171,9 @@ function CameraRig({
       desiredLook.set(0, DESKTOP_CAMERA.lookY, 0)
     }
 
-    const positionLambda = reduceMotion ? 60 : opening ? 2.6 : 3.6
-    const lookLambda = reduceMotion ? 60 : opening ? 3.2 : 4.2
+    // Reduced motion keeps the camera still for both preview and open; the route changes at once.
+    const positionLambda = reduceMotion ? 60 : openingMove ? 5 : 3.6
+    const lookLambda = reduceMotion ? 60 : openingMove ? 5.4 : 4.2
 
     camera.position.x = THREE.MathUtils.damp(camera.position.x, desiredPosition.x, positionLambda, dt)
     camera.position.y = THREE.MathUtils.damp(camera.position.y, desiredPosition.y, positionLambda, dt)
@@ -248,6 +253,87 @@ function HitProjector({
   return null
 }
 
+function makeDustTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const context = canvas.getContext('2d')
+  if (!context) return null
+
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32)
+  gradient.addColorStop(0, 'rgba(255, 236, 202, 1)')
+  gradient.addColorStop(0.4, 'rgba(255, 224, 178, 0.55)')
+  gradient.addColorStop(1, 'rgba(255, 214, 160, 0)')
+  context.fillStyle = gradient
+  context.fillRect(0, 0, 64, 64)
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}
+
+/** Faint dust motes drifting through the room light. Static when reduced motion is on. */
+function DustMotes({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
+  const count = 90
+
+  const { base, phases, geometry } = useMemo(() => {
+    const random = seededRandom(90417)
+    const base = new Float32Array(count * 3)
+    const phases = new Float32Array(count)
+    for (let index = 0; index < count; index += 1) {
+      base[index * 3] = (random() * 2 - 1) * 4.6
+      base[index * 3 + 1] = -1.15 + random() * 3.3
+      base[index * 3 + 2] = 0.35 + random() * 3.3
+      phases[index] = random() * Math.PI * 2
+    }
+    const positions = base.slice()
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    return { base, phases, geometry }
+  }, [])
+
+  const texture = useMemo(() => makeDustTexture(), [])
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose()
+      texture?.dispose()
+    }
+  }, [geometry, texture])
+
+  useFrame((state) => {
+    if (reduceMotion) return
+    const t = state.clock.elapsedTime
+    const attribute = geometry.attributes.position as THREE.BufferAttribute
+    const positions = attribute.array as Float32Array
+    for (let index = 0; index < count; index += 1) {
+      const phase = phases[index] ?? 0
+      const offset = index * 3
+      positions[offset] = base[offset] + Math.sin(t * 0.11 + phase * 1.7) * 0.22
+      positions[offset + 1] = base[offset + 1] + Math.sin(t * 0.16 + phase * 2.9) * 0.2
+      positions[offset + 2] = base[offset + 2] + Math.cos(t * 0.09 + phase * 1.3) * 0.16
+    }
+    attribute.needsUpdate = true
+  })
+
+  return (
+    <points geometry={geometry} frustumCulled={false}>
+      <pointsMaterial
+        map={texture ?? undefined}
+        color="#ffe1b6"
+        size={0.05}
+        sizeAttenuation
+        transparent
+        opacity={dark ? 0.42 : 0.32}
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </points>
+  )
+}
+
 function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
   const { scene, gl } = useThree()
   const ambientRef = useRef<THREE.AmbientLight>(null)
@@ -321,7 +407,7 @@ function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boole
       <Environment resolution={64} frames={1}>
         <Lightformer
           form="rect"
-          intensity={2.3}
+          intensity={2.5}
           color="#fff3df"
           position={[0, 5, 3]}
           rotation={[-Math.PI / 2, 0, 0]}
@@ -329,11 +415,19 @@ function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boole
         />
         <Lightformer
           form="rect"
-          intensity={1.15}
+          intensity={1.6}
           color="#ffd9ab"
           position={[-5, 1.5, 2]}
           rotation={[0, Math.PI / 2, 0]}
           scale={[4, 6, 1]}
+        />
+        {/* A soft warm strip in front gives the brass plates and handles their glint. */}
+        <Lightformer
+          form="rect"
+          intensity={1.5}
+          color="#fff0d8"
+          position={[1.8, 2.4, 4.5]}
+          scale={[1.8, 3.4, 1]}
         />
         <Lightformer
           form="rect"
@@ -449,6 +543,8 @@ function SceneContent({
           />
         )
       })}
+
+      <DustMotes dark={dark} reduceMotion={Boolean(reduceMotion)} />
 
       <HitProjector centers={centers} hitRefs={hitRefs} />
 
