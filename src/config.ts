@@ -26,6 +26,8 @@ export interface ExpertiseDoor {
   side: DoorSide
   learning?: boolean
   skills: readonly string[]
+  /** One or two plain sentences for the top of the door's own page. */
+  summary: string
 }
 
 export interface ExpertiseConfig {
@@ -244,6 +246,8 @@ export const portfolio: PortfolioConfig = {
           'NumPy',
           'Data visualisation',
         ],
+        summary:
+          'SQL, exploratory data analysis, Pandas, NumPy and data visualisation — the tools I use to query, check and read a dataset until it gives a clear answer.',
       },
       {
         id: 'machine-learning-ai',
@@ -257,6 +261,8 @@ export const portfolio: PortfolioConfig = {
           'NLP',
           'Semantic similarity',
         ],
+        summary:
+          'Machine learning, statistics and probability, NLP and semantic similarity — the ideas behind my work with text, embeddings and prediction.',
       },
       {
         id: 'programming-cs',
@@ -271,6 +277,8 @@ export const portfolio: PortfolioConfig = {
           'Computer networks',
           'Git and GitHub',
         ],
+        summary:
+          'Python, data structures and algorithms, DBMS, computer networks, and Git and GitHub — the foundations I use to build and ship working software.',
       },
       {
         id: 'currently-learning',
@@ -280,6 +288,7 @@ export const portfolio: PortfolioConfig = {
         side: 'right',
         learning: true,
         skills: ['Cloud', 'Docker', 'ETL', 'Data pipelines'],
+        summary: 'What I am learning right now: cloud, Docker, ETL and data pipelines.',
       },
     ],
   },

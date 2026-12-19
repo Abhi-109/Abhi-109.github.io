@@ -107,7 +107,9 @@ export function Navbar() {
 
   const isCurrent = (id: string) =>
     (id === 'home' && location.pathname === '/') ||
-    (id === 'about' && location.pathname === '/about')
+    (id === 'about' && location.pathname === '/about') ||
+    (id === 'expertise' && location.pathname.startsWith('/expertise/')) ||
+    (id === 'projects' && location.pathname.startsWith('/projects/'))
 
   const sectionLinks = portfolio.navigation.map((item) => ({
     ...item,

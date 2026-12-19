@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, Code2, ExternalLink } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { portfolio } from '../config'
 import type { Project, ProjectFilter } from '../config'
 import { SectionHeading } from './ui/SectionHeading'
@@ -248,6 +249,14 @@ export function ProjectsSection() {
                         {activeProject.categoryLabel}
                       </span>
                       <span className="project-file__period">{activeProject.period}</span>
+                      <Link
+                        className="project-file__permalink"
+                        to={`/projects/${activeProject.id}`}
+                        aria-label={`Open full case file: ${activeProject.title}`}
+                      >
+                        Open full case file
+                        <ArrowUpRight size={12} strokeWidth={2.1} aria-hidden="true" />
+                      </Link>
                     </div>
 
                     <h3 className="project-file__title">{activeProject.title}</h3>
