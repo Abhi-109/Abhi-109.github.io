@@ -16,6 +16,12 @@ export interface SocialLink {
 
 export type DoorSide = 'left' | 'right'
 
+export interface DoorSkill {
+  name: string
+  /** One short, true line shown on the door page. */
+  detail: string
+}
+
 export interface ExpertiseDoor {
   id: string
   title: string
@@ -27,7 +33,7 @@ export interface ExpertiseDoor {
   /** Which side of the row the door sits on. Its text panel opens on the opposite side. */
   side: DoorSide
   learning?: boolean
-  skills: readonly string[]
+  skills: readonly DoorSkill[]
   /** One or two plain sentences for the top of the door's own page. */
   summary: string
 }
@@ -43,6 +49,7 @@ export interface ExpertiseConfig {
   cardHint: string
   cardOpenLabel: string
   learningNote: string
+  learningPracticeNote: string
   indexTitle: string
   indexNote: string
   doors: readonly ExpertiseDoor[]
@@ -54,6 +61,22 @@ export interface ProjectLink {
   label: string
   url: string
   kind: 'live' | 'code'
+}
+
+export interface ProjectPreview {
+  /** Real screenshot, a project banner, or a clearly labelled placeholder. */
+  kind: 'screenshot' | 'banner' | 'placeholder'
+  src?: string
+  alt?: string
+  /** Short label for the mockup bar or the placeholder tag. */
+  label: string
+  /** Extra line shown only on a placeholder. */
+  note?: string
+}
+
+export interface ProjectProgress {
+  built: readonly string[]
+  planned: readonly string[]
 }
 
 export interface Project {
@@ -72,6 +95,37 @@ export interface Project {
   outcome: string
   stack: readonly string[]
   links: readonly ProjectLink[]
+  /** How the preview shows inside the browser mockup on a door page. */
+  preview?: ProjectPreview
+  /** Present only while the project is still being built. */
+  inProgress?: ProjectProgress
+}
+
+/** A project shown on a door page. Featured projects map from `Project`; extra ones live here. */
+export interface DoorProject {
+  id: string
+  title: string
+  categoryLabel: string
+  period: string
+  accent: string
+  summary: string
+  outcome: string
+  tags: readonly string[]
+  links: readonly ProjectLink[]
+  preview: ProjectPreview
+  inProgress?: ProjectProgress
+  /** True when a full case file exists at /projects/:id. */
+  caseFile?: boolean
+}
+
+export interface Certification {
+  id: string
+  title: string
+  issuer: string
+  verifyUrl?: string
+  /** Door ids where this certification is relevant. */
+  doors: readonly string[]
+  accent: string
 }
 
 export interface ProjectFilter {
@@ -87,6 +141,8 @@ export interface ProjectsConfig {
   moreLabel: string
   filters: readonly ProjectFilter[]
   items: readonly Project[]
+  /** Projects that appear on door pages only (no home card or case file). */
+  more: readonly DoorProject[]
 }
 
 export interface JourneyChapter {
@@ -181,6 +237,7 @@ export interface PortfolioConfig {
   }
   expertise: ExpertiseConfig
   projects: ProjectsConfig
+  certifications: readonly Certification[]
   journey: JourneyConfig
   about: AboutConfig
 }
@@ -259,6 +316,8 @@ export const portfolio: PortfolioConfig = {
     cardHint: 'Click to see related projects',
     cardOpenLabel: 'Open page',
     learningNote: 'Currently learning — skills I’m building now, not claimed expertise.',
+    learningPracticeNote:
+      'No progress bars here. These are the projects where the ideas above are already at work.',
     indexTitle: 'The doors, in plain text',
     indexNote: 'Every skill behind each door — no 3D required.',
     doors: [
@@ -269,11 +328,26 @@ export const portfolio: PortfolioConfig = {
         color: '#356B8A',
         side: 'left',
         skills: [
-          'SQL',
-          'Exploratory data analysis',
-          'Pandas',
-          'NumPy',
-          'Data visualisation',
+          {
+            name: 'SQL',
+            detail: 'Joins, CTEs, subqueries and window functions on a normalised MySQL schema.',
+          },
+          {
+            name: 'Exploratory data analysis',
+            detail: 'Checking retention, churn risk, monthly revenue and seller concentration before drawing a conclusion.',
+          },
+          {
+            name: 'Pandas',
+            detail: 'Cleaning, reshaping and summarising data in Python notebooks.',
+          },
+          {
+            name: 'NumPy',
+            detail: 'Array maths and numerical work behind the Pandas analysis.',
+          },
+          {
+            name: 'Data visualisation',
+            detail: 'Power BI dashboards with DAX measures and KPI design for route and SLA analysis.',
+          },
         ],
         summary:
           'SQL, exploratory data analysis, Pandas, NumPy and data visualisation — the tools I use to query, check and read a dataset until it gives a clear answer.',
@@ -285,10 +359,22 @@ export const portfolio: PortfolioConfig = {
         color: '#8B9E87',
         side: 'left',
         skills: [
-          'Machine learning',
-          'Statistics and probability',
-          'NLP',
-          'Semantic similarity',
+          {
+            name: 'Machine learning',
+            detail: 'Clustering research papers into topics with UMAP and HDBSCAN in Constellate.',
+          },
+          {
+            name: 'Statistics and probability',
+            detail: 'Trend scores that compare a topic\u2019s weekly share of all papers, not just a raw count.',
+          },
+          {
+            name: 'NLP',
+            detail: 'Turning paper titles and abstracts into 384-dimension embeddings with fastembed.',
+          },
+          {
+            name: 'Semantic similarity',
+            detail: 'Matching resumes to job descriptions with Sentence-BERT and cosine similarity.',
+          },
         ],
         summary:
           'Machine learning, statistics and probability, NLP and semantic similarity — the ideas behind my work with text, embeddings and prediction.',
@@ -300,11 +386,26 @@ export const portfolio: PortfolioConfig = {
         color: '#746778',
         side: 'right',
         skills: [
-          'Python',
-          'Data structures and algorithms',
-          'DBMS',
-          'Computer networks',
-          'Git and GitHub',
+          {
+            name: 'Python',
+            detail: 'Scripts and notebooks, plus the Python tracer in CodeLens that runs in the browser with Pyodide.',
+          },
+          {
+            name: 'Data structures and algorithms',
+            detail: 'A hand-written min-heap in PulseHeap, with every comparison and swap drawn as it happens.',
+          },
+          {
+            name: 'DBMS',
+            detail: 'A normalised MySQL schema for customers, orders, items, products, sellers and payments.',
+          },
+          {
+            name: 'Computer networks',
+            detail: 'The basics of how machines and services move data between each other.',
+          },
+          {
+            name: 'Git and GitHub',
+            detail: 'Every project lives in its own repo, and GitHub Actions runs the daily Constellate pipeline.',
+          },
         ],
         summary:
           'Python, data structures and algorithms, DBMS, computer networks, and Git and GitHub — the foundations I use to build and ship working software.',
@@ -317,7 +418,24 @@ export const portfolio: PortfolioConfig = {
         color: '#B36C35',
         side: 'right',
         learning: true,
-        skills: ['Cloud', 'Docker', 'ETL', 'Data pipelines'],
+        skills: [
+          {
+            name: 'Cloud',
+            detail: 'Free-tier hosting and services: GitHub Actions, Supabase, Vercel and Streamlit.',
+          },
+          {
+            name: 'Docker',
+            detail: 'Learning to package and run projects in containers.',
+          },
+          {
+            name: 'ETL',
+            detail: 'Extract, transform and load: the ingest, embed and store steps in the Constellate pipeline.',
+          },
+          {
+            name: 'Data pipelines',
+            detail: 'Scheduled jobs that fetch data, validate it and retry failures \u2014 practised in the daily arXiv ingest.',
+          },
+        ],
         summary: 'What I am learning right now: cloud, Docker, ETL and data pipelines.',
       },
     ],
@@ -375,6 +493,23 @@ export const portfolio: PortfolioConfig = {
             kind: 'code',
           },
         ],
+        preview: {
+          kind: 'banner',
+          src: '/projects/constellate.jpg',
+          alt: 'Constellate banner: stars and constellation lines on a night-sky background above the line “Map the night sky of research”.',
+          label: 'Project banner',
+        },
+        inProgress: {
+          built: [
+            'Daily arXiv ingest from four categories, de-duplicated by paper ID',
+            '384-dimension embeddings in Postgres with pgvector; UMAP and HDBSCAN topics',
+            'Next.js star map with topic panels, trend sparklines, search and filters',
+          ],
+          planned: [
+            'Weekly LLM digest delivered on Telegram (stage 6)',
+            'Final polish and end-to-end deploy check (stage 7)',
+          ],
+        },
       },
       {
         id: 'codelens',
@@ -411,6 +546,23 @@ export const portfolio: PortfolioConfig = {
           { label: 'Open live app', url: 'https://codelens-mocha.vercel.app', kind: 'live' },
           { label: 'Source on GitHub', url: 'https://github.com/Abhi-109/codelens', kind: 'code' },
         ],
+        preview: {
+          kind: 'screenshot',
+          src: '/projects/codelens.jpg',
+          alt: 'CodeLens home page: a Python editor beside a values panel, with the heading “Watch your code come alive”.',
+          label: 'Screenshot of the live app',
+        },
+        inProgress: {
+          built: [
+            'Python runs in the browser through Pyodide in a Web Worker',
+            'Every run replays values, comparisons, calls and returns in plain English',
+            'Focus and Studio views with step-by-step controls',
+          ],
+          planned: [
+            'Examples gallery, reference arrows and a recursion tree view',
+            'Shareable links, listed as next steps on the roadmap',
+          ],
+        },
       },
       {
         id: 'olist-sql-analytics',
@@ -443,6 +595,12 @@ export const portfolio: PortfolioConfig = {
             kind: 'code',
           },
         ],
+        preview: {
+          kind: 'banner',
+          src: '/projects/olist.svg',
+          alt: 'Illustration of a SQL query beside a bar that shows the top 10% of customers bringing in about 40% of delivered-order revenue.',
+          label: 'Project banner',
+        },
       },
       {
         id: 'pulseheap',
@@ -472,9 +630,95 @@ export const portfolio: PortfolioConfig = {
           { label: 'Open live app', url: 'https://abhi-109.github.io/Pulse-Heap/', kind: 'live' },
           { label: 'Source on GitHub', url: 'https://github.com/Abhi-109/Pulse-Heap', kind: 'code' },
         ],
+        preview: {
+          kind: 'screenshot',
+          src: '/projects/pulseheap.jpg',
+          alt: 'PulseHeap app with ten demo patients: a waiting list, vitals summary and an animated binary heap tree.',
+          label: 'Screenshot of the live app',
+        },
+      },
+    ],
+    more: [
+      {
+        id: 'last-mile-route-deviation-analytics',
+        title: 'Last-Mile Route Deviation Analytics',
+        categoryLabel: 'Data analytics',
+        period: 'Jan 2026',
+        accent: '#356B8A',
+        summary:
+          'A multi-page Power BI dashboard that compares planned and actual last-mile delivery routes to find efficiency loss and operational risk.',
+        outcome:
+          'Defined distance deviation, SLA violation rate, efficiency buckets and driver-level performance KPIs with DAX measures, flagging high-risk routes and drivers for targeted improvement.',
+        tags: ['Power BI', 'DAX', 'KPI design', 'Jupyter Notebook'],
+        links: [
+          {
+            label: 'Source on GitHub',
+            url: 'https://github.com/Abhi-109/last-mile-route-deviation-analytics',
+            kind: 'code',
+          },
+        ],
+        preview: {
+          kind: 'placeholder',
+          label: 'Dashboard screenshot pending',
+          note: 'No screenshot yet. The Power BI report file (dashboard.pbix) ships in the GitHub repo.',
+        },
+      },
+      {
+        id: 'resume-job-matcher',
+        title: 'Resume & Job Matcher',
+        categoryLabel: 'AI & ML',
+        period: 'Jul 2025',
+        accent: '#8B9E87',
+        summary:
+          'A Streamlit app that reads a resume in PDF or DOCX and ranks the most relevant job descriptions with Sentence-BERT semantic similarity.',
+        outcome:
+          'Extracts text and keywords with PyMuPDF and python-docx, embeds resumes and job posts with sentence-transformers, and shows the top 5 matches with cosine similarity scores.',
+        tags: ['Streamlit', 'Sentence-BERT', 'sentence-transformers', 'Pandas', 'scikit-learn', 'PyMuPDF'],
+        links: [
+          {
+            label: 'Open live app',
+            url: 'https://resumejobmatcher-byabhi-109.streamlit.app/',
+            kind: 'live',
+          },
+          {
+            label: 'Source on GitHub',
+            url: 'https://github.com/Abhi-109/Resume_Job_matcher',
+            kind: 'code',
+          },
+        ],
+        preview: {
+          kind: 'placeholder',
+          label: 'App screenshot pending',
+          note: 'No screenshot yet. The live app is on Streamlit Community Cloud and sleeps when idle.',
+        },
       },
     ],
   },
+  certifications: [
+    {
+      id: 'ibm-sql-for-data-science',
+      title: 'SQL: A Practical Introduction for Querying Databases',
+      issuer: 'IBM · Coursera',
+      verifyUrl: 'https://coursera.org/verify/PX9UTMKFD65V',
+      doors: ['data-analysis'],
+      accent: '#356B8A',
+    },
+    {
+      id: 'ibm-data-visualization-with-python',
+      title: 'Data Visualization with Python: Hands-On Projects',
+      issuer: 'IBM · Coursera',
+      verifyUrl: 'https://coursera.org/verify/0X3FNJUQVY61',
+      doors: ['data-analysis'],
+      accent: '#8B9E87',
+    },
+    {
+      id: 'tcs-ion-data-mining-analytics',
+      title: 'Practical Approach to Data Mining & Analytics',
+      issuer: 'TCS iON',
+      doors: ['data-analysis', 'machine-learning-ai'],
+      accent: '#B36C35',
+    },
+  ],
   journey: {
     eyebrow: 'Journey / The road so far',
     titleLead: 'Still early.',

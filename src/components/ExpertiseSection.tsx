@@ -20,6 +20,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { portfolio } from '../config'
 import type { ExpertiseDoor } from '../config'
 import { hideWarmVeil, showWarmVeil } from '../lib/warmVeil'
+import { supportsWebGL } from '../lib/webgl'
 
 const DoorScene = lazy(() => import('./doors/DoorScene'))
 
@@ -75,17 +76,6 @@ function useMediaQuery(query: string) {
   return matches
 }
 
-function supportsWebGL() {
-  try {
-    const canvas = document.createElement('canvas')
-    return Boolean(
-      window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')),
-    )
-  } catch {
-    return false
-  }
-}
-
 function SceneLoading() {
   return (
     <div className="expertise__loading" role="status">
@@ -111,7 +101,7 @@ function DoorFallback({ doors }: { doors: readonly ExpertiseDoor[] }) {
           {door.learning ? <span className="door-fallback__tag">Learning now</span> : null}
           <ul>
             {door.skills.map((skill) => (
-              <li key={skill}>{skill}</li>
+              <li key={skill.name}>{skill.name}</li>
             ))}
           </ul>
           <Link className="door-fallback__open" to={`/expertise/${door.id}`}>
@@ -148,7 +138,7 @@ function DoorCard({
   onClose,
   elementRef,
 }: DoorCardProps) {
-  const skills = door.skills.slice(0, 5)
+  const skills = door.skills.slice(0, 5).map((skill) => skill.name)
 
   return (
     <div
@@ -660,7 +650,7 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
 
               <ul className="door-index__skills">
                 {door.skills.map((skill) => (
-                  <li key={skill}>{skill}</li>
+                  <li key={skill.name}>{skill.name}</li>
                 ))}
               </ul>
             </article>

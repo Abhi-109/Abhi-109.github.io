@@ -49,7 +49,7 @@ function seededRandom(seed: number) {
 }
 
 /** Procedural mottled grey-green concrete — no external image assets required. */
-function createConcreteTexture() {
+export function createConcreteTexture() {
   const size = 1024
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -274,7 +274,7 @@ function makeDustTexture() {
 }
 
 /** Faint dust motes drifting through the room light. Static when reduced motion is on. */
-function DustMotes({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
+export function DustMotes({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
   const count = 90
 
   const { base, phases, geometry } = useMemo(() => {
@@ -334,7 +334,7 @@ function DustMotes({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolea
   )
 }
 
-function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
+export function Atmosphere({ dark, reduceMotion }: { dark: boolean; reduceMotion: boolean }) {
   const { scene, gl } = useThree()
   const ambientRef = useRef<THREE.AmbientLight>(null)
   const hemisphereRef = useRef<THREE.HemisphereLight>(null)

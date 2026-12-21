@@ -1,18 +1,24 @@
 import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Home } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Home } from 'lucide-react'
 import { portfolio } from '../config'
-import { pad2, projectsForDoor } from '../lib/content'
+import { certificationsForDoor, pad2, projectsForDoor } from '../lib/content'
 import { DetailMissing } from '../components/ui/DetailMissing'
 import { PillButton } from '../components/ui/PillButton'
 import { StepNav } from '../components/StepNav'
+import { DoorShowcase } from '../components/DoorShowcase'
+import { ProjectPanel } from '../components/ProjectPanel'
 
-/** One page per door: what sits behind it, and the real projects built with those skills. */
+const EASE_OUT = [0.22, 1, 0.36, 1] as const
+
+/** One page per door: the open door in the room, the skills behind it, and the projects built with them. */
 export function ExpertiseDetailPage() {
   const { slug } = useParams()
-  const { doors, learningNote } = portfolio.expertise
+  const { doors, learningNote, learningPracticeNote } = portfolio.expertise
   const index = doors.findIndex((item) => item.id === slug)
   const door = index >= 0 ? doors[index] : undefined
+  const reduceMotion = useReducedMotion()
 
   if (!door) {
     return (
@@ -38,7 +44,10 @@ export function ExpertiseDetailPage() {
   }
 
   const projects = projectsForDoor(door.id)
+  const certifications = certificationsForDoor(door.id)
   const skillsTitle = door.learning ? 'What I am learning' : 'Skills in this door'
+  const projectsTitle = door.learning ? 'Where I practise it' : 'Projects behind this door'
+  const projectsKicker = door.learning ? 'Practice, not promises' : 'Proof, not promises'
 
   return (
     <article
@@ -58,122 +67,154 @@ export function ExpertiseDetailPage() {
             </span>
           </div>
 
-          <div className="door-page__hero-grid">
-            <div className="door-page__intro">
-              <p className="door-page__eyebrow">
-                <span className="door-page__eyebrow-dot" aria-hidden="true" />
-                Expertise / {door.plate}
+          <div className="door-page__head">
+            <p className="door-page__eyebrow">
+              <span className="door-page__eyebrow-dot" aria-hidden="true" />
+              Expertise / {door.plate}
+            </p>
+            <h1 id="door-title" className="door-page__title">
+              {door.title}
+            </h1>
+            <p className="door-page__lede">{door.summary}</p>
+            {door.learning ? (
+              <p className="door-page__note">
+                <span className="door-page__note-dot" aria-hidden="true" />
+                <span>{learningNote}</span>
               </p>
-              <h1 id="door-title" className="door-page__title">
-                {door.title}
-              </h1>
-              <p className="door-page__lede">{door.summary}</p>
-              {door.learning ? (
-                <p className="door-page__note">
-                  <span className="door-page__note-dot" aria-hidden="true" />
-                  <span>{learningNote}</span>
-                </p>
-              ) : null}
-            </div>
+            ) : null}
+          </div>
 
-            <div className="door-arch" aria-hidden="true">
-              <div className="door-arch__frame">
-                <div className="door-arch__leaf">
-                  <span className="door-arch__plate">{door.plate}</span>
-                  <span className="door-arch__handle" />
-                </div>
-              </div>
-            </div>
+          <div className="door-page__top-grid">
+            <DoorShowcase door={door} index={index} total={doors.length} />
+
+            <section className="door-page__skills" aria-labelledby="door-skills-title">
+              <p className="door-page__kicker">
+                {door.learning ? 'In progress' : 'Behind the door'}
+              </p>
+              <h2 id="door-skills-title" className="door-page__section-title">
+                {skillsTitle}
+              </h2>
+              <ol className="skill-list skill-list--described">
+                {door.skills.map((skill, skillIndex) => (
+                  <motion.li
+                    key={skill.name}
+                    className="skill-list__item"
+                    initial={reduceMotion ? false : { opacity: 0, y: 16, filter: 'blur(5px)' }}
+                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    viewport={{ once: true, amount: 0.35 }}
+                    transition={{
+                      duration: reduceMotion ? 0 : 0.55,
+                      ease: EASE_OUT,
+                      delay: reduceMotion ? 0 : skillIndex * 0.09,
+                    }}
+                  >
+                    <span className="skill-list__num" aria-hidden="true">
+                      {pad2(skillIndex + 1)}
+                    </span>
+                    <span className="skill-list__body">
+                      <span className="skill-list__name">{skill.name}</span>
+                      <span className="skill-list__detail">{skill.detail}</span>
+                    </span>
+                    <span className="skill-list__dot" aria-hidden="true" />
+                  </motion.li>
+                ))}
+              </ol>
+            </section>
           </div>
         </div>
       </header>
 
-      <div className="door-page__body">
-        <div className="container door-page__grid">
-          <section className="door-page__skills" aria-labelledby="door-skills-title">
-            <p className="door-page__kicker">{door.learning ? 'In progress' : 'Behind the door'}</p>
-            <h2 id="door-skills-title" className="door-page__section-title">
-              {skillsTitle}
+      <section className="door-page__work" aria-labelledby="door-projects-title">
+        <div className="container">
+          <header className="door-page__section-head">
+            <p className="door-page__kicker">{projectsKicker}</p>
+            <h2 id="door-projects-title" className="door-page__section-title">
+              {projectsTitle}
             </h2>
-            <ol className="skill-list">
-              {door.skills.map((skill, skillIndex) => (
-                <li key={skill} className="skill-list__item">
-                  <span className="skill-list__num" aria-hidden="true">
-                    {pad2(skillIndex + 1)}
-                  </span>
-                  <span className="skill-list__name">{skill}</span>
-                  <span className="skill-list__dot" aria-hidden="true" />
-                </li>
+            {door.learning ? (
+              <p className="door-page__section-lede">{learningPracticeNote}</p>
+            ) : null}
+          </header>
+
+          {projects.length > 0 ? (
+            <ol className="panel-stack">
+              {projects.map((project, projectIndex) => (
+                <ProjectPanel
+                  key={project.id}
+                  project={project}
+                  index={projectIndex}
+                  total={projects.length}
+                />
               ))}
             </ol>
-          </section>
+          ) : (
+            <div className="door-page__empty">
+              <p>
+                There are no projects behind this door yet. When they are built, they will be
+                listed here.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
-          <section className="door-page__related" aria-labelledby="door-projects-title">
-            <p className="door-page__kicker">Proof, not promises</p>
-            <h2 id="door-projects-title" className="door-page__section-title">
-              {projects.length > 0 ? 'Related projects' : 'Practice projects'}
-            </h2>
+      {certifications.length > 0 ? (
+        <section className="door-page__certs" aria-labelledby="door-certs-title">
+          <div className="container">
+            <header className="door-page__section-head">
+              <p className="door-page__kicker">Certifications</p>
+              <h2 id="door-certs-title" className="door-page__section-title">
+                Relevant certifications
+              </h2>
+            </header>
 
-            {projects.length > 0 ? (
-              <ul className="door-projects">
-                {projects.map((project) => (
-                  <li key={project.id}>
-                    <Link
-                      className="door-project"
-                      to={`/projects/${project.id}`}
-                      aria-label={`Open case file: ${project.title}`}
+            <ul className="cert-list">
+              {certifications.map((cert) => (
+                <li
+                  key={cert.id}
+                  className="cert-card"
+                  style={{ '--cert-accent': cert.accent } as CSSProperties}
+                >
+                  <span className="cert-card__icon" aria-hidden="true">
+                    <BadgeCheck size={19} strokeWidth={1.8} />
+                  </span>
+                  <div className="cert-card__body">
+                    <span className="cert-card__issuer">{cert.issuer}</span>
+                    <h3 className="cert-card__title">{cert.title}</h3>
+                  </div>
+                  {cert.verifyUrl ? (
+                    <a
+                      className="cert-card__verify"
+                      href={cert.verifyUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      aria-label={`Verify ${cert.title} (opens in a new tab)`}
                     >
-                      <figure className="door-project__cover">
-                        <img
-                          src={project.cover}
-                          alt={project.coverAlt}
-                          width={1600}
-                          height={1000}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </figure>
-                      <span className="door-project__body">
-                        <span className="door-project__meta">
-                          {project.categoryLabel} · {project.period}
-                        </span>
-                        <span className="door-project__title">{project.title}</span>
-                        <span className="door-project__tagline">{project.tagline}</span>
-                        <span className="door-project__cta">
-                          Open case file
-                          <ArrowUpRight size={13} strokeWidth={2} aria-hidden="true" />
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="door-page__empty">
-                <p>
-                  There are no practice projects behind this door yet. When they are built, they
-                  will be listed here.
-                </p>
-              </div>
-            )}
-          </section>
-        </div>
+                      <span>Verify</span>
+                      <ArrowUpRight size={13} strokeWidth={2.1} aria-hidden="true" />
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
 
-        <div className="container">
-          <StepNav
-            items={doors.map((item) => ({
-              to: `/expertise/${item.id}`,
-              title: item.title,
-              color: item.color,
-            }))}
-            currentIndex={index}
-            label="Other doors"
-            prevLabel="Previous door"
-            nextLabel="Next door"
-            backTo="/#expertise"
-            backLabel="All four doors"
-          />
-        </div>
+      <div className="container">
+        <StepNav
+          items={doors.map((item) => ({
+            to: `/expertise/${item.id}`,
+            title: item.title,
+            color: item.color,
+          }))}
+          currentIndex={index}
+          label="Other doors"
+          prevLabel="Previous door"
+          nextLabel="Next door"
+          backTo="/#expertise"
+          backLabel="Back to the doors"
+        />
       </div>
     </article>
   )
