@@ -2,6 +2,7 @@ import { Hero } from '../components/Hero'
 import { ExpertiseSection } from '../components/ExpertiseSection'
 import { ProjectsSection } from '../components/ProjectsSection'
 import { StorySection } from '../components/StorySection'
+import { ClosingSection } from '../components/ClosingSection'
 import type { RoomTheme } from '../hooks/useRoomTheme'
 
 interface HomePageProps {
@@ -16,6 +17,7 @@ export function HomePage({ theme, onToggleTheme }: HomePageProps) {
       <ExpertiseSection dark={theme === 'dark'} />
       <ProjectsSection />
       <StorySection />
+      <ClosingSection />
     </>
   )
 }

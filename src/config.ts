@@ -194,6 +194,19 @@ export interface AboutConfig {
   contactIntro: string
 }
 
+export interface ClosingConfig {
+  eyebrow: string
+  titleLead: string
+  titleAccent: string
+  line: string
+  emailLabel: string
+}
+
+export interface SiteFooterConfig {
+  navLabel: string
+  backToTop: string
+}
+
 export interface PortfolioConfig {
   name: string
   shortName: string
@@ -242,6 +255,8 @@ export interface PortfolioConfig {
   projects: ProjectsConfig
   certifications: readonly Certification[]
   journey: JourneyConfig
+  closing: ClosingConfig
+  footer: SiteFooterConfig
   about: AboutConfig
 }
 
@@ -733,7 +748,7 @@ export const portfolio: PortfolioConfig = {
     chapters: [
       {
         id: 'hometown',
-        year: 'Before 2023',
+        year: 'Growing up',
         place: 'Hosanagara, Shivamogga',
         kicker: 'Hometown',
         title: 'Where it started',
@@ -761,7 +776,7 @@ export const portfolio: PortfolioConfig = {
       {
         id: 'next',
         year: 'Next',
-        place: 'Open to work',
+        place: 'Internships & entry-level roles',
         kicker: 'Next stop',
         title: 'A data analyst / data scientist role',
         body: 'Looking for a data internship or entry-level role where I can keep learning and contributing.',
@@ -769,6 +784,17 @@ export const portfolio: PortfolioConfig = {
         current: true,
       },
     ],
+  },
+  closing: {
+    eyebrow: 'Contact / Next step',
+    titleLead: 'Good data starts',
+    titleAccent: 'with a hello.',
+    line: 'I am looking for data analyst and data science opportunities where I can keep learning and contributing.',
+    emailLabel: 'Email',
+  },
+  footer: {
+    navLabel: 'Footer',
+    backToTop: 'Back to top',
   },
   about: {
     eyebrow: 'About / Beyond the doors',
