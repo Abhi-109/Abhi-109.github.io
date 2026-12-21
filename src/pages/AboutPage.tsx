@@ -1,10 +1,9 @@
 import type { CSSProperties } from 'react'
 import { ArrowRight, ArrowUpRight, Download, Mail } from 'lucide-react'
 import { portfolio, socialLinks } from '../config'
-import { JourneySection } from '../components/JourneySection'
 import { PillButton } from '../components/ui/PillButton'
 
-/** About page: a short introduction, education, the journey timeline and contact. */
+/** About page: a short introduction, education and contact. */
 export function AboutPage() {
   const { about, hero, facts, email } = portfolio
   const hasResume = hero.resume.url.length > 0
@@ -28,8 +27,8 @@ export function AboutPage() {
               <p className="about__lede">{hero.intro}</p>
               <div className="about__actions">
                 <PillButton
-                  label="See my journey"
-                  to="/about#journey"
+                  label="See my story"
+                  to="/#story"
                   variant="solid"
                   icon={<ArrowRight size={15} strokeWidth={1.9} />}
                 />
@@ -87,8 +86,6 @@ export function AboutPage() {
           </div>
         </div>
       </section>
-
-      <JourneySection />
 
       <section id="contact" className="about-contact" aria-labelledby="contact-title">
         <div className="container">

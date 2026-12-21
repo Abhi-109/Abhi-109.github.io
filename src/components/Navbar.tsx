@@ -26,8 +26,7 @@ const ROUTES: Record<string, string> = {
   home: '/',
   about: '/about',
   projects: '/#projects',
-  // My story currently sits at the end of the About page. It moves to the home page in group 4.
-  story: '/about#journey',
+  story: '/#story',
   contact: '/about#contact',
 }
 
@@ -156,13 +155,13 @@ export function Navbar() {
 
   const isCurrent = (id: string) => {
     if (id === 'home') return pathname === '/' && hash !== '#projects' && hash !== '#story'
-    if (id === 'about') return pathname === '/about' && hash !== '#contact' && hash !== '#journey'
+    if (id === 'about') return pathname === '/about' && hash !== '#contact'
     if (id === 'contact') return pathname === '/about' && hash === '#contact'
     if (id === 'projects') {
       return pathname.startsWith('/projects/') || (pathname === '/' && hash === '#projects')
     }
     if (id === 'story') {
-      return pathname === '/about' ? hash === '#journey' : pathname === '/' && hash === '#story'
+      return pathname === '/' && hash === '#story'
     }
     if (id.startsWith('door-')) return pathname === `/expertise/${id.slice('door-'.length)}`
     return false

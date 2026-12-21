@@ -5,7 +5,7 @@ import { getLenis } from '../hooks/useSmoothScroll'
 /**
  * Route-level scroll handling for the hash router:
  * - Route change without a hash: jump to the top.
- * - Route change with a hash (for example /about#journey): land on that section, below the sticky header.
+ * - Route change with a hash (for example /#story): land on that section, below the sticky header.
  * - Hash change on the same page: scroll smoothly to the section.
  */
 export function ScrollManager() {
@@ -36,6 +36,9 @@ export function ScrollManager() {
         const immediate = changedPage || reduceMotion
 
         if (lenis) {
+          // The new page has a different height, so refresh Lenis's cached scroll limit
+          // before asking it to jump. Without this, a short page clamps a long jump.
+          lenis.resize()
           // Lenis also subtracts the target's scroll-margin-top, which sections already set
           // to the header height. Add it back so the header is never counted twice.
           const scrollMargin = Number.parseFloat(getComputedStyle(target).scrollMarginTop) || 0

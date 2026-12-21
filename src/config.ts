@@ -147,11 +147,12 @@ export interface ProjectsConfig {
 
 export interface JourneyChapter {
   id: string
+  /** Short label shown in the year indicator and as the chapter's big year. */
   year: string
+  place: string
   kicker: string
   title: string
   body: string
-  tags?: readonly string[]
   accent: string
   current?: boolean
 }
@@ -162,6 +163,8 @@ export interface JourneyConfig {
   titleAccent: string
   intro: string
   footNote: string
+  /** Hint beside the year indicator in the travel scene. */
+  scrollHint: string
   chapters: readonly JourneyChapter[]
 }
 
@@ -720,57 +723,49 @@ export const portfolio: PortfolioConfig = {
     },
   ],
   journey: {
-    eyebrow: 'Journey / The road so far',
-    titleLead: 'Still early.',
-    titleAccent: 'Still building.',
+    eyebrow: 'My story / Time travel',
+    titleLead: 'A short ride',
+    titleAccent: 'through time.',
     intro:
-      'From a BCA classroom in Mangalore to an MCA in Bangalore — a short record of how I got here, and what I am learning now.',
+      'Four stops from Hosanagara to what comes next. Scroll to move forward in time, or pick a year to jump there.',
     footNote: 'Prefer the one-page version?',
+    scrollHint: 'Scroll to travel',
     chapters: [
       {
-        id: '2023',
-        year: '2023',
-        kicker: 'Foundation',
-        title: 'The starting line',
-        body: 'Began the BCA in Data Science and Big Data Analytics at Yenepoya Institute of Arts, Science, Commerce & Management in Mangalore.',
-        tags: ['BCA', 'Data Science', 'Mangalore'],
-        accent: '#356B8A',
+        id: 'hometown',
+        year: 'Before 2023',
+        place: 'Hosanagara, Shivamogga',
+        kicker: 'Hometown',
+        title: 'Where it started',
+        body: 'Grew up in Hosanagara, in the Shivamogga district of Karnataka — the place I call home.',
+        accent: '#4fa8a0',
       },
       {
-        id: '2024',
-        year: '2024',
-        kicker: 'Practice',
-        title: 'Notebooks first',
-        body: 'Moved from class exercises to self-built notebooks, exploring code and small data sets in Python and Jupyter.',
-        tags: ['Python', 'Jupyter'],
-        accent: '#8B9E87',
+        id: 'bca',
+        year: '2023–2026',
+        place: 'Mangalore, India',
+        kicker: 'BCA',
+        title: 'Data Science and Big Data Analytics',
+        body: 'Studied at Yenepoya Institute of Arts, Science, Commerce & Management. Completed the BCA with a 9.45 / 10 CGPA.',
+        accent: '#c98a4b',
       },
       {
-        id: '2025',
-        year: '2025',
-        kicker: 'Range',
-        title: 'From analysis to applications',
-        body: 'Built a retail sales forecasting notebook, a resume-to-job matching experiment and a job portal front end. Each idea became a project with a user in mind.',
-        tags: ['Forecasting', 'NLP', 'Front end'],
-        accent: '#746778',
+        id: 'mca',
+        year: '2026 onwards',
+        place: 'Bangalore, India',
+        kicker: 'MCA',
+        title: 'AI and Data Science',
+        body: 'Studying for my MCA at Presidency University, with a focus on AI and Data Science.',
+        accent: '#4fa8a0',
       },
       {
-        id: '2026',
-        year: '2026',
-        kicker: 'Proof',
-        title: 'Turning the degree into proof',
-        body: 'Completed the BCA with a 9.45 / 10 CGPA. Wrote end-to-end SQL analytics on 100k+ orders, built supply-chain analyses, and shipped Constellate, CodeLens and PulseHeap.',
-        tags: ['SQL', 'Power BI', 'AI', 'Shipping'],
-        accent: '#B36C35',
-      },
-      {
-        id: 'now',
-        year: 'Now',
-        kicker: 'Next',
-        title: 'MCA · AI & Data Science',
-        body: 'Studying for my MCA in Bangalore, with a focus on AI and Data Science. Looking for a data internship or entry-level role where I can keep learning and contributing.',
-        tags: ['Bangalore', 'Open to work', 'Cloud', 'Docker', 'ETL'],
-        accent: '#D49B61',
+        id: 'next',
+        year: 'Next',
+        place: 'Open to work',
+        kicker: 'Next stop',
+        title: 'A data analyst / data scientist role',
+        body: 'Looking for a data internship or entry-level role where I can keep learning and contributing.',
+        accent: '#c98a4b',
         current: true,
       },
     ],
