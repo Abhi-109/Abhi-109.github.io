@@ -626,6 +626,12 @@ button {
   padding-block: clamp(1.5rem, 3.4vh, 2.75rem) 0;
 }
 
+@media (min-width: 1440px) {
+  .hero-grid {
+    --maxw: 76rem;
+  }
+}
+
 .hero-copy {
   align-self: center;
   width: 100%;
