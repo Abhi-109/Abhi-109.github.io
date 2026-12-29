@@ -6,7 +6,6 @@
 const VEIL_CLASS = 'page-veil'
 
 let currentVeil: HTMLDivElement | null = null
-let removeTimer = 0
 
 /** Covers the screen with a warm veil over `fadeInMs`. */
 export function showWarmVeil(fadeInMs: number): void {
@@ -15,7 +14,6 @@ export function showWarmVeil(fadeInMs: number): void {
     currentVeil.remove()
     currentVeil = null
   }
-  window.clearTimeout(removeTimer)
 
   const veil = document.createElement('div')
   veil.className = VEIL_CLASS
@@ -26,8 +24,9 @@ export function showWarmVeil(fadeInMs: number): void {
   // Commit the transparent state first so the fade starts from zero.
   void veil.offsetWidth
   window.requestAnimationFrame(() => {
+    if (currentVeil !== veil) return
     veil.style.transitionDuration = `${fadeInMs}ms`
-    veil.style.opacity = '1'
+    veil.style.opacity = '0.24'
   })
 }
 
@@ -39,6 +38,5 @@ export function hideWarmVeil(fadeOutMs: number): void {
 
   veil.style.transitionDuration = `${fadeOutMs}ms`
   veil.style.opacity = '0'
-  window.clearTimeout(removeTimer)
-  removeTimer = window.setTimeout(() => veil.remove(), fadeOutMs + 80)
+  window.setTimeout(() => veil.remove(), fadeOutMs + 80)
 }

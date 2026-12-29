@@ -31,9 +31,9 @@ function preloadDoorScene() {
 
 const SWIPE_THRESHOLD = 38
 /** Camera dolly and leaf swing, then a warm veil fades in, the route changes and the veil fades out. */
-const DOLLY_MS = 660
-const VEIL_FADE_IN_MS = 100
-const VEIL_FADE_OUT_MS = 260
+const DOLLY_MS = 40
+const VEIL_FADE_IN_MS = 35
+const VEIL_FADE_OUT_MS = 160
 
 interface ExpertiseSectionProps {
   dark: boolean

@@ -36,7 +36,7 @@
   --warm-ink: #a4622c;
 
   /* Environment */
-  --nav-bg: rgba(234, 232, 226, 0.9);
+  --nav-bg: rgba(250, 248, 241, 0.7);
   --hero-glow-a: rgba(255, 252, 243, 0.9);
   --hero-glow-b: rgba(214, 185, 140, 0.22);
   --status-dot: #4f7a55;
@@ -115,7 +115,7 @@
 
   --warm-ink: #d49b61;
 
-  --nav-bg: rgba(16, 19, 19, 0.9);
+  --nav-bg: rgba(10, 15, 14, 0.7);
   --hero-glow-a: rgba(84, 96, 88, 0.3);
   --hero-glow-b: rgba(212, 155, 97, 0.12);
   --status-dot: #8db392;
@@ -293,9 +293,6 @@ button {
   z-index: 60;
   height: var(--nav-h);
   border-bottom: 1px solid var(--line);
-  background: var(--nav-bg);
-  backdrop-filter: blur(14px) saturate(1.04);
-  -webkit-backdrop-filter: blur(14px) saturate(1.04);
   transition: background-color 0.65s ease, border-color 0.65s ease;
 }
 
@@ -460,7 +457,6 @@ button {
   padding: 0;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
-  background: transparent;
   color: var(--ink);
   cursor: pointer;
   transition: background-color 0.3s ease, border-color 0.3s ease;
@@ -474,9 +470,27 @@ button {
   flex-direction: column;
   padding: 1.25rem var(--gutter) 2.25rem;
   overflow-y: auto;
-  background: var(--room);
   border-top: 1px solid var(--line);
   transition: background-color 0.65s ease, border-color 0.65s ease;
+}
+
+.site-header,
+.menu-toggle,
+.mobile-menu {
+  background-color: var(--room);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 10%);
+  --muted: var(--ink);
+  --ink-soft: var(--ink);
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header,
+  .menu-toggle,
+  .mobile-menu {
+    background-color: var(--nav-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
 }
 
 .mobile-menu__links {
@@ -504,7 +518,10 @@ button {
 }
 
 .mobile-link[aria-current='page'] {
-  color: var(--warm-ink);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--warm-ink);
+  text-underline-offset: 0.18em;
 }
 
 .mobile-link[aria-disabled='true'] {
@@ -1484,7 +1501,7 @@ button {
   }
 
   .menu-toggle:hover {
-    background: var(--hover);
+    border-color: var(--ink-soft);
   }
 
   .theme-toggle:hover {
@@ -4293,6 +4310,21 @@ button {
   width: min(58%, 14rem);
   height: 100%;
   aspect-ratio: auto;
+}
+
+.door-showcase__arch .door-arch__leaf {
+  transform-origin: left center;
+  transform: perspective(32rem) rotateY(74deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .door-showcase__arch .door-arch__leaf {
+    animation: showcase-open 440ms ease-out;
+  }
+
+  @keyframes showcase-open {
+    from { transform: perspective(32rem) rotateY(18deg); }
+  }
 }
 
 .door-showcase__canvas {

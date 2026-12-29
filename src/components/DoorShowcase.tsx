@@ -67,7 +67,9 @@ export function DoorShowcase({ door, index, total }: DoorShowcaseProps) {
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
-    setWebgl(supportsWebGL())
+    // Let the lightweight arch open and the heading paint before creating a GPU context.
+    const timer = window.setTimeout(() => setWebgl(supportsWebGL()), 450)
+    return () => window.clearTimeout(timer)
   }, [])
 
   const showScene = webgl === true && !failed && near
