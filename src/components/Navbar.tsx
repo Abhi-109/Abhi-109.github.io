@@ -130,6 +130,16 @@ export function Navbar() {
   const reduceMotion = useReducedMotion()
   const location = useLocation()
   const { pathname, hash } = location
+  const [closingVisible, setClosingVisible] = useState(false)
+
+  useEffect(() => {
+    setClosingVisible(false)
+    const section = pathname === '/' && document.querySelector('.closing')
+    if (!section) return
+    const observer = new IntersectionObserver(([entry]) => setClosingVisible(entry.isIntersecting))
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [pathname])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -154,6 +164,7 @@ export function Navbar() {
   }, [])
 
   const isCurrent = (id: string) => {
+    if (pathname === '/' && closingVisible) return id === 'contact'
     if (id === 'home') return pathname === '/' && hash !== '#projects' && hash !== '#story'
     if (id === 'about') return pathname === '/about' && hash !== '#contact'
     if (id === 'contact') return pathname === '/about' && hash === '#contact'
