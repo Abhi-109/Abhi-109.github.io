@@ -31,9 +31,9 @@ function preloadDoorScene() {
 
 const SWIPE_THRESHOLD = 38
 /** Camera dolly and leaf swing, then a warm veil fades in, the route changes and the veil fades out. */
-const DOLLY_MS = 40
-const VEIL_FADE_IN_MS = 35
-const VEIL_FADE_OUT_MS = 160
+const DOLLY_MS = 660
+const VEIL_FADE_IN_MS = 100
+const VEIL_FADE_OUT_MS = 260
 
 interface ExpertiseSectionProps {
   dark: boolean
@@ -202,7 +202,7 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
   const lastPointerTypeRef = useRef<string>('mouse')
   const openingRef = useRef(false)
 
-  const sceneReady = useInView(stageRef, { margin: '420px 0px 420px 0px', once: true })
+  const sceneReady = useInView(stageRef, { margin: '1200px 0px 1200px 0px', once: true })
   const sceneActive = useInView(stageRef, { margin: '90px 0px 90px 0px' })
 
   const [webglSupported, setWebglSupported] = useState<boolean | null>(null)
@@ -220,8 +220,7 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
 
   // Preload the 3D scene shortly after first paint; the lazy import reuses this.
   useEffect(() => {
-    const timer = window.setTimeout(preloadDoorScene, 800)
-    return () => window.clearTimeout(timer)
+    preloadDoorScene()
   }, [])
 
   // Layout or pointer changes start from a clean preview state.

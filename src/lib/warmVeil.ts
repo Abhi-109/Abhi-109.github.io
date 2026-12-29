@@ -26,7 +26,7 @@ export function showWarmVeil(fadeInMs: number): void {
   window.requestAnimationFrame(() => {
     if (currentVeil !== veil) return
     veil.style.transitionDuration = `${fadeInMs}ms`
-    veil.style.opacity = '0.24'
+    veil.style.opacity = '1'
   })
 }
 

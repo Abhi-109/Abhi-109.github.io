@@ -349,7 +349,7 @@ export function InteractiveDoor({
   )
 
   const motionRef = useRef({
-    open: opening ? OPEN_ANGLE : 0,
+    open: 0,
     dim: 1,
     light: 0.34,
     spill: 0,
@@ -380,7 +380,7 @@ export function InteractiveDoor({
     const dimLambda = reduceMotion ? 50 : 7
 
     const openTarget = opening ? OPEN_ANGLE : previewed ? AJAR_ANGLE : 0
-    const openLambda = reduceMotion ? 80 : opening ? 10 : previewed ? 9 : 7.5
+    const openLambda = reduceMotion ? 80 : opening ? 4.4 : previewed ? 9 : 7.5
 
     const lightTarget = opening ? 8 : previewed ? 3 : 0.34
     const spillTarget = opening ? 0.9 : previewed ? 0.55 : 0

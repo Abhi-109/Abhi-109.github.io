@@ -4,6 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import type { ExpertiseDoor } from '../../config'
+import concreteUrl from './concrete.webp'
 import { InteractiveDoor } from './InteractiveDoor'
 import {
   FLOOR_Y,
@@ -48,83 +49,14 @@ function seededRandom(seed: number) {
   }
 }
 
-/** Procedural mottled grey-green concrete — no external image assets required. */
 export function createConcreteTexture() {
-  const size = 1024
-  const canvas = document.createElement('canvas')
-  canvas.width = size
-  canvas.height = size
-  const context = canvas.getContext('2d')
-  if (!context) return null
-
-  const random = seededRandom(20261217)
-  context.fillStyle = '#8f9b92'
-  context.fillRect(0, 0, size, size)
-
-  const palette = ['64, 76, 69', '96, 109, 100', '130, 142, 132', '176, 182, 170', '49, 60, 54', '142, 153, 139']
-
-  for (let index = 0; index < 170; index += 1) {
-    const x = random() * size
-    const y = random() * size
-    const radius = 36 + random() * 240
-    const color = palette[Math.floor(random() * palette.length)]
-    const alpha = 0.065 + random() * 0.11
-    const gradient = context.createRadialGradient(x, y, 0, x, y, radius)
-    gradient.addColorStop(0, `rgba(${color}, ${alpha})`)
-    gradient.addColorStop(0.55, `rgba(${color}, ${alpha * 0.55})`)
-    gradient.addColorStop(1, `rgba(${color}, 0)`)
-    context.fillStyle = gradient
-    context.fillRect(x - radius, y - radius, radius * 2, radius * 2)
-  }
-
-  // Broad trowel sweeps.
-  context.lineCap = 'round'
-  for (let index = 0; index < 80; index += 1) {
-    const x = random() * size
-    const y = random() * size
-    const length = 60 + random() * 230
-    const bend = (random() - 0.5) * 90
-    context.beginPath()
-    context.moveTo(x, y)
-    context.quadraticCurveTo(x + length * 0.5, y + bend, x + length, y + (random() - 0.5) * 50)
-    context.lineWidth = 1 + random() * 5
-    context.strokeStyle = `rgba(${random() > 0.5 ? '45, 57, 51' : '214, 217, 204'}, ${0.035 + random() * 0.055})`
-    context.stroke()
-  }
-
-  // Fine pores, flecks and pitting.
-  for (let index = 0; index < 3200; index += 1) {
-    const x = random() * size
-    const y = random() * size
-    const radius = 0.5 + random() * 2.4
-    context.beginPath()
-    context.arc(x, y, radius, 0, Math.PI * 2)
-    context.fillStyle =
-      random() > 0.46
-        ? `rgba(32, 42, 37, ${0.035 + random() * 0.075})`
-        : `rgba(218, 218, 204, ${0.025 + random() * 0.055})`
-    context.fill()
-  }
-
-  // A few faint water/stain streaks from above.
-  for (let index = 0; index < 16; index += 1) {
-    const x = random() * size
-    const length = 120 + random() * 360
-    const gradient = context.createLinearGradient(x, 0, x, length)
-    gradient.addColorStop(0, 'rgba(55, 66, 59, 0.08)')
-    gradient.addColorStop(1, 'rgba(55, 66, 59, 0)')
-    context.fillStyle = gradient
-    context.fillRect(x, random() * 120, 4 + random() * 16, length)
-  }
-
-  const texture = new THREE.CanvasTexture(canvas)
+  const texture = new THREE.TextureLoader().load(concreteUrl)
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
   texture.repeat.set(0.235, 0.235)
   texture.offset.set(0.19, 0.27)
   texture.colorSpace = THREE.SRGBColorSpace
   texture.anisotropy = 8
-  texture.needsUpdate = true
   return texture
 }
 

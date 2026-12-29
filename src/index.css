@@ -4087,21 +4087,6 @@ button {
   aspect-ratio: auto;
 }
 
-.door-showcase__arch .door-arch__leaf {
-  transform-origin: left center;
-  transform: perspective(32rem) rotateY(74deg);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .door-showcase__arch .door-arch__leaf {
-    animation: showcase-open 440ms ease-out;
-  }
-
-  @keyframes showcase-open {
-    from { transform: perspective(32rem) rotateY(18deg); }
-  }
-}
-
 .door-showcase__canvas {
   position: absolute;
   inset: 0;
