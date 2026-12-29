@@ -25,7 +25,7 @@ export function ExpertiseDetailPage() {
       <DetailMissing
         eyebrow="Expertise / Door not found"
         title="That door does not exist."
-        body="The address does not match one of the four doors. Go back to the gallery and choose a door, or open its page from the plain-text list."
+        body="The address does not match one of the four doors. Go back to the gallery and choose a door, or use the navigation menu."
       >
         <PillButton
           label="Back to the doors"

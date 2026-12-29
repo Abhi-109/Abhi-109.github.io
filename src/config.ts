@@ -50,8 +50,6 @@ export interface ExpertiseConfig {
   cardOpenLabel: string
   learningNote: string
   learningPracticeNote: string
-  indexTitle: string
-  indexNote: string
   doors: readonly ExpertiseDoor[]
 }
 
@@ -336,8 +334,6 @@ export const portfolio: PortfolioConfig = {
     learningNote: 'Currently learning — skills I’m building now, not claimed expertise.',
     learningPracticeNote:
       'No progress bars here. These are the projects where the ideas above are already at work.',
-    indexTitle: 'The doors, in plain text',
-    indexNote: 'Every skill behind each door — no 3D required.',
     doors: [
       {
         id: 'data-analysis',

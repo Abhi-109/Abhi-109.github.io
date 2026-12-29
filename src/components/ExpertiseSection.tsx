@@ -614,49 +614,6 @@ export function ExpertiseSection({ dark }: ExpertiseSectionProps) {
           </div>
         ) : null}
       </div>
-
-      <div className="container expertise__index">
-        <div className="expertise__index-head">
-          <h3>{expertise.indexTitle}</h3>
-          <p>{expertise.indexNote}</p>
-        </div>
-
-        <div className="door-index">
-          {doors.map((door, index) => (
-            <article
-              key={door.id}
-              className="door-index__item"
-              style={{ '--door-accent': door.color } as CSSProperties}
-            >
-              <div className="door-index__meta">
-                <span className="door-index__num">{String(index + 1).padStart(2, '0')}</span>
-                <span className="door-index__swatch" aria-hidden="true" />
-                {door.learning ? <span className="door-index__tag">Learning now</span> : null}
-              </div>
-
-              <Link
-                className="door-index__trigger"
-                to={`/expertise/${door.id}`}
-                aria-label={`Open the ${door.title} page`}
-              >
-                <span className="door-index__title">{door.title}</span>
-                <span className="door-index__action">
-                  {expertise.cardOpenLabel}
-                  <span aria-hidden="true" className="door-index__action-arrow">
-                    ↗
-                  </span>
-                </span>
-              </Link>
-
-              <ul className="door-index__skills">
-                {door.skills.map((skill) => (
-                  <li key={skill.name}>{skill.name}</li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </div>
-      </div>
     </section>
   )
 }
